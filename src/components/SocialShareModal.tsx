@@ -255,18 +255,20 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
-              <button
+              <a
+                href="https://www.instagram.com/"
+                target="_blank"
+                rel="noopener noreferrer"
                 onClick={() => {
                   navigator.clipboard?.writeText(shareData.fullMessage);
                   setNotification('Instagram Story caption copied! Open Instagram to paste.');
                   setTimeout(() => setNotification(null), 3500);
-                  window.open('https://www.instagram.com/', '_blank');
                 }}
                 className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-pink-600 via-rose-600 to-purple-600 hover:opacity-90 text-white text-xs font-bold flex items-center justify-center gap-2 transition-opacity"
               >
                 <Copy className="w-4 h-4" />
                 <span>Copy Story Caption &amp; Open IG</span>
-              </button>
+              </a>
             </div>
           </div>
         )}

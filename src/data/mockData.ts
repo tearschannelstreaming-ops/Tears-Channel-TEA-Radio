@@ -550,7 +550,7 @@ export const AD_PACKAGES: AdPackage[] = [
 export const TICKER_HEADLINES: string[] = [
   'COMMUNITY PETITION: Support the Family Reunite Act by Founder Jeanell Land on Change.org (c.org/nx2fdzbjB7) for child & family support reform',
   'LIVE ON T.E.A.R.S. CHANNEL: 24/7 Television, Entertainment, Advertisement & Real Estate Network',
-  'APPLE APP STORE: T.E.A.R.S App live on iOS & iPadOS (App ID: 6762139785) — Download Free',
+  'SOVEREIGN STREAMING: Watch T.E.A.R.S. Channel & T.E.A.R.adio free on any device at tearschannel.online — Zero middleman fees',
   'T.E.A.R.ADIO TRAFFIC DISPATCH: I-75 Northbound moving clear through Downtown Detroit; minor construction delay near Exit 54',
   'REAL ESTATE ALERT: Woodward Corridor 2.85-Acre Commercial Parcel listed exclusively with Land Broker Jeanell Land',
   'ROKU TV ALERT: Add T.E.A.R.S. Channel directly from the Roku Channel Store for instant streaming on your smart TV',
@@ -584,19 +584,18 @@ export const DEVELOPER_PLATFORM_LINKS: DeveloperPlatformLink[] = [
   {
     id: 'dev-ios',
     platform: 'Apple iOS & iPadOS',
-    badge: 'App Store Verified',
-    status: 'Production Live',
-    appIdOrBundle: 'com.tearschannel.app (App Store ID: 6762139785)',
-    storeUrl: 'https://apps.apple.com/app/id6762139785',
+    badge: 'Sovereign Xcode Target',
+    status: 'Ready to Deploy',
+    appIdOrBundle: 'com.tearschannel.app',
     devPortalUrl: 'https://appstoreconnect.apple.com',
-    sdkOrDoc: 'Xcode 16 / Swift / AVPlayer & Sovereign T.E.A.R.S. Mobile Architecture',
+    sdkOrDoc: 'Xcode 16 / SwiftUI / AVPlayer & Sovereign T.E.A.R.S. Mobile Architecture',
     quickInstructions: [
-      'App Store ID: 6762139785 · Sovereign Target Bundle: com.tearschannel.app (Legacy: com.tvstartup.tears)',
-      'Independent Developer Transition: Use App Store Connect "App Transfer" to move app ownership directly into your own Apple Developer Account ($99/yr directly to Apple, $0 to middlemen)',
+      'Sovereign Bundle ID: com.tearschannel.app published directly under your own Apple Developer Account ($99/yr directly to Apple, $0 to middlemen)',
+      'Connect your independent HLS master stream URL (.m3u8) directly inside ContentView.swift',
       'Compatible with iPhone (iOS 15.0+), iPad (iPadOS 15.0+), and Mac (Apple Silicon M1+)',
       'Universal Links Domain: tearschannel.online (Direct in-app deep linking)'
     ],
-    configSnippet: `{\n  "app_store_id": "6762139785",\n  "bundle_id": "com.tearschannel.app",\n  "legacy_bundle_id": "com.tvstartup.tears",\n  "universal_links": ["https://tearschannel.online", "https://ais-pre-hwog2qx7hqwpm2cxzpdrgt-401364820245.us-west2.run.app"],\n  "primary_genre": "Entertainment (6016)"\n}`
+    configSnippet: `{\n  "bundle_id": "com.tearschannel.app",\n  "universal_links": ["https://tearschannel.online", "https://ais-pre-hwog2qx7hqwpm2cxzpdrgt-401364820245.us-west2.run.app"],\n  "primary_genre": "Entertainment (6016)"\n}`
   },
   {
     id: 'dev-roku',
@@ -677,18 +676,17 @@ export const DEVELOPER_PLATFORM_LINKS: DeveloperPlatformLink[] = [
   {
     id: 'dev-dynalinks',
     platform: 'Universal Deep Linking',
-    badge: 'Dynalinks Deep Link',
-    status: 'Active Store Link',
-    appIdOrBundle: 'tears.dynalinks.app',
-    storeUrl: 'https://tears.dynalinks.app',
-    devPortalUrl: 'https://firebase.google.com/docs/dynamic-links',
+    badge: 'Sovereign Domain Router',
+    status: 'Production Live',
+    appIdOrBundle: 'tearschannel.online',
+    storeUrl: 'https://tearschannel.online',
+    devPortalUrl: 'https://developer.apple.com/ios/universal-links/',
     sdkOrDoc: 'Associated Domains / Apple App Site Association (AASA) & Android Asset Links',
     quickInstructions: [
-      'Official deep link shown in screenshot 4: tears.dynalinks.app',
-      'Redirects to App Store on iOS when app is not installed',
-      'Directly launches specific VOD item or Live stream when installed',
-      'Compatible with QR code sharing (as seen in silver medallion logo)'
+      'Route all printed QR codes, TV bugs, and social links through tearschannel.online so you never lose viewers when changing hosts or app stores',
+      'Host /.well-known/apple-app-site-association and /.well-known/assetlinks.json on your own domain',
+      'Automatically opens the mobile web player today and deep-links into com.tearschannel.app once installed'
     ],
-    configSnippet: `https://tears.dynalinks.app/?link=https://ais-pre-hwog2qx7hqwpm2cxzpdrgt-401364820245.us-west2.run.app/?vod=media-jt-last-two-dollars&apn=com.tearschannel.app&ibi=com.tearschannel.app&isi=6762139785`
+    configSnippet: `https://tearschannel.online/?tab=live&channel=tears-prime`
   }
 ];

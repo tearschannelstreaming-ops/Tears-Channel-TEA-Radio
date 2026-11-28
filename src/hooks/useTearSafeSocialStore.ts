@@ -266,7 +266,11 @@ export function useTearSafeSocialStore() {
 
       case 'Facebook': {
         const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedText}`;
-        window.open(fbUrl, '_blank', 'width=640,height=580,noopener,noreferrer');
+        const a = document.createElement('a');
+        a.href = fbUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.click();
         return { success: true, method: 'facebook_web_sharer' };
       }
 
@@ -279,8 +283,11 @@ export function useTearSafeSocialStore() {
         } catch {
           // ignore clipboard errors
         }
-        const igUrl = 'https://www.instagram.com/';
-        window.open(igUrl, '_blank', 'noopener,noreferrer');
+        const a = document.createElement('a');
+        a.href = 'https://www.instagram.com/';
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.click();
         return {
           success: true,
           method: 'instagram_clipboard_launch',
@@ -291,25 +298,41 @@ export function useTearSafeSocialStore() {
       case 'X (Twitter)': {
         const tagsOnly = (payload.hashtags || ['TEARSafe', 'TEARSChannel']).join(',');
         const xUrl = `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}&hashtags=${encodeURIComponent(tagsOnly)}`;
-        window.open(xUrl, '_blank', 'width=600,height=450,noopener,noreferrer');
+        const a = document.createElement('a');
+        a.href = xUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.click();
         return { success: true, method: 'x_twitter_intent' };
       }
 
       case 'WhatsApp': {
         const waUrl = `https://api.whatsapp.com/send?text=${encodedFull}`;
-        window.open(waUrl, '_blank', 'noopener,noreferrer');
+        const a = document.createElement('a');
+        a.href = waUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.click();
         return { success: true, method: 'whatsapp_api' };
       }
 
       case 'LinkedIn': {
         const liUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
-        window.open(liUrl, '_blank', 'width=650,height=550,noopener,noreferrer');
+        const a = document.createElement('a');
+        a.href = liUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.click();
         return { success: true, method: 'linkedin_sharer' };
       }
 
       case 'Telegram': {
         const tgUrl = `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`;
-        window.open(tgUrl, '_blank', 'noopener,noreferrer');
+        const a = document.createElement('a');
+        a.href = tgUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.click();
         return { success: true, method: 'telegram_sharer' };
       }
 

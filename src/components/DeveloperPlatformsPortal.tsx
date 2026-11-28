@@ -2,21 +2,26 @@ import React, { useState } from 'react';
 import { DEVELOPER_PLATFORM_LINKS } from '../data/mockData';
 import { DeveloperPlatformLink } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
+import { MobileAppQrGenerator } from './MobileAppQrGenerator';
+import { useBroadcastStreamUrl } from '../utils/streamConfig';
 import { 
   Tv, Smartphone, ExternalLink, Code2, Copy, Check, Terminal, 
   Layers, Globe, Shield, Sparkles, Download, PlaySquare, Package, 
   CheckCircle2, Box, ArrowRight, Cpu, Radio, ShieldCheck, FileCode,
-  Unlock, DollarSign, Zap, HelpCircle, AlertTriangle, ArrowUpRight, Server
+  Unlock, DollarSign, Zap, HelpCircle, AlertTriangle, ArrowUpRight, Server,
+  QrCode
 } from 'lucide-react';
 
 export const DeveloperPlatformsPortal: React.FC = () => {
-  const [activeSection, setActiveSection] = useState<'freedom-guide' | 'matrix' | 'oem-preinstall' | 'native-files'>('freedom-guide');
+  const { streamUrl } = useBroadcastStreamUrl();
+  const effectiveStreamUrl = streamUrl.trim() || 'https://stream.tearschannel.online/live/master.m3u8';
+  const [activeSection, setActiveSection] = useState<'freedom-guide' | 'qr-codes' | 'matrix' | 'oem-preinstall' | 'native-files'>('freedom-guide');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedPlatform, setSelectedPlatform] = useState<DeveloperPlatformLink>(DEVELOPER_PLATFORM_LINKS[0]);
   const [isBuildingPackage, setIsBuildingPackage] = useState(false);
   const [buildSuccessMessage, setBuildSuccessMessage] = useState<string | null>(null);
   const [showBuildInspector, setShowBuildInspector] = useState(false);
-  const [activeNativeFile, setActiveNativeFile] = useState<'tizen' | 'webos' | 'roku-feed' | 'roku-manifest' | 'android'>('roku-feed');
+  const [activeNativeFile, setActiveNativeFile] = useState<'tizen' | 'webos' | 'roku-feed' | 'roku-manifest' | 'android' | 'swift-ios' | 'swift-tvos'>('roku-feed');
 
   const copyToClipboard = (text: string, id: string) => {
     navigator.clipboard?.writeText(text);
@@ -102,9 +107,9 @@ export const DeveloperPlatformsPortal: React.FC = () => {
       assignee: 'S.T.E.A.R.Safe Technologies Inc.',
       patentDocket: 'S.T.E.A.R.-TEARS-2026-PAT',
       officialStoreAssets: {
-        appleAppStoreId: '6762139785',
         sovereignBundleId: 'com.tearschannel.app',
-        legacyBundleId: 'com.tvstartup.tears',
+        sovereignDomain: 'https://tearschannel.online',
+        independentHlsStream: effectiveStreamUrl,
         rokuChannelId: 'TEARS-CHANNEL-DETROIT',
         rokuFeedEndpoint: 'https://ais-pre-hwog2qx7hqwpm2cxzpdrgt-401364820245.us-west2.run.app/api/feed.json',
         mlsClientDownloadUrl: 'https://mls-client.com/AC8E6C053',
@@ -135,7 +140,7 @@ export const DeveloperPlatformsPortal: React.FC = () => {
 
   const PLATFORM_CHECKS = [
     { title: 'Universal PWA (Web & Desktop)', status: 'Compliant', desc: 'Service worker precaching, offline manifest, maskable 512px icon.' },
-    { title: 'Apple iOS & iPadOS', status: 'App Transfer Ready', desc: 'App ID 6762139785, Sovereign Bundle com.tearschannel.app, zero fee transfer.' },
+    { title: 'Apple iOS & iPadOS', status: 'Sovereign Ready', desc: 'Independent Bundle ID com.tearschannel.app under your own Apple Developer account.' },
     { title: 'Roku TV (Streaming Players & TVs)', status: 'Ready to Deploy', desc: 'Direct Publisher JSON Feed + SceneGraph 4K/1080p HLS manifest.' },
     { title: 'Apple TV (tvOS)', status: 'Ready to Deploy', desc: 'SwiftUI Focus Engine & TVTopShelfProvider extension in shared workspace.' },
     { title: 'Amazon Fire TV', status: 'Hosted Web App Ready', desc: '100% Free Amazon Developer account, Hosted Web App with Alexa voice support.' },
@@ -178,13 +183,13 @@ export const DeveloperPlatformsPortal: React.FC = () => {
       filename: 'ContentView.swift',
       title: 'Apple iOS & iPadOS (Xcode 16 / SwiftUI)',
       desc: 'Drop into your Xcode iOS project for native AVPlayer, AirPlay, PiP, and WebKit.',
-      code: `//\n//  ContentView.swift\n//  T.E.A.R.S. Channel & T.E.A.R.adio\n//  Sovereign Bundle: com.tearschannel.app (App Store ID: 6762139785)\n//  Founder & CEO: Jeanell Land | S.T.E.A.R.Safe Technologies Inc.\n//\n\nimport SwiftUI\nimport AVKit\nimport WebKit\n\nstruct ContentView: View {\n    @State private var selectedTab = 0\n    private let liveStreamURL = URL(string: "https://stream.ott.tvstartup.com/261dc2bf-9097-485f-8beb-88e8b3d303ff/master.m3u8")!\n    private let webPortalURL = URL(string: "https://tearschannel.online")!\n\n    var body: some View {\n        TabView(selection: $selectedTab) {\n            LiveVideoPlayerView(streamURL: liveStreamURL)\n                .tabItem {\n                    Label("Live TV", systemImage: "play.tv.fill")\n                }\n                .tag(0)\n\n            WebViewContainer(url: webPortalURL)\n                .edgesIgnoringSafeArea(.bottom)\n                .tabItem {\n                    Label("Portal & Radio", systemImage: "building.2.crop.circle.fill")\n                }\n                .tag(1)\n        }\n        .accentColor(.yellow)\n        .preferredColorScheme(.dark)\n    }\n}\n\nstruct LiveVideoPlayerView: UIViewControllerRepresentable {\n    let streamURL: URL\n    func makeUIViewController(context: Context) -> AVPlayerViewController {\n        let player = AVPlayer(url: streamURL)\n        let controller = AVPlayerViewController()\n        controller.player = player\n        controller.showsPlaybackControls = true\n        controller.allowsPictureInPicturePlayback = true\n        player.play()\n        return controller\n    }\n    func updateUIViewController(_ uiViewController: AVPlayerViewController, context: Context) {}\n}\n\nstruct WebViewContainer: UIViewRepresentable {\n    let url: URL\n    func makeUIView(context: Context) -> WKWebView {\n        let config = WKWebViewConfiguration()\n        config.allowsInlineMediaPlayback = true\n        let webView = WKWebView(frame: .zero, configuration: config)\n        webView.isOpaque = false\n        webView.backgroundColor = .black\n        webView.load(URLRequest(url: url))\n        return webView\n    }\n    func updateUIView(_ uiView: WKWebView, context: Context) {}\n}`
+      code: `//\n//  ContentView.swift\n//  T.E.A.R.S. Channel & T.E.A.R.adio\n//  Sovereign Bundle: com.tearschannel.app\n//  Founder & CEO: Jeanell Land | S.T.E.A.R.Safe Technologies Inc.\n//\n\nimport SwiftUI\nimport AVKit\nimport WebKit\n\nstruct ContentView: View {\n    @State private var selectedTab = 0\n    private let liveStreamURL = URL(string: "${effectiveStreamUrl}")!\n    private let webPortalURL = URL(string: "https://tearschannel.online")!\n\n    var body: some View {\n        TabView(selection: $selectedTab) {\n            LiveVideoPlayerView(streamURL: liveStreamURL)\n                .tabItem {\n                    Label("Live TV", systemImage: "play.tv.fill")\n                }\n                .tag(0)\n\n            WebViewContainer(url: webPortalURL)\n                .edgesIgnoringSafeArea(.bottom)\n                .tabItem {\n                    Label("Portal & Radio", systemImage: "building.2.crop.circle.fill")\n                }\n                .tag(1)\n        }\n        .accentColor(.yellow)\n        .preferredColorScheme(.dark)\n    }\n}\n\nstruct LiveVideoPlayerView: UIViewControllerRepresentable {\n    let streamURL: URL\n    func makeUIViewController(context: Context) -> AVPlayerViewController {\n        let player = AVPlayer(url: streamURL)\n        let controller = AVPlayerViewController()\n        controller.player = player\n        controller.showsPlaybackControls = true\n        controller.allowsPictureInPicturePlayback = true\n        player.play()\n        return controller\n    }\n    func updateUIViewController(_ uiViewController: AVPlayerViewController, context: Context) {}\n}\n\nstruct WebViewContainer: UIViewRepresentable {\n    let url: URL\n    func makeUIView(context: Context) -> WKWebView {\n        let config = WKWebViewConfiguration()\n        config.allowsInlineMediaPlayback = true\n        let webView = WKWebView(frame: .zero, configuration: config)\n        webView.isOpaque = false\n        webView.backgroundColor = .black\n        webView.load(URLRequest(url: url))\n        return webView\n    }\n    func updateUIView(_ uiView: WKWebView, context: Context) {}\n}`
     },
     'swift-tvos': {
       filename: 'TearsAppleTVApp.swift',
       title: 'Apple TV (tvOS 17+) Xcode SwiftUI App',
       desc: 'Native Apple TV 4K app with Siri Remote touch navigation, 4K HLS video, and zero lag.',
-      code: `//\n//  TearsAppleTVApp.swift\n//  T.E.A.R.S. Channel for Apple TV (tvOS)\n//  Sovereign Bundle: com.tearschannel.tvos\n//\n\nimport SwiftUI\nimport AVKit\n\n@main\nstruct TearsAppleTVApp: App {\n    var body: some Scene {\n        WindowGroup {\n            AppleTVPlayerView()\n        }\n    }\n}\n\nstruct AppleTVPlayerView: View {\n    private let liveStreamURL = URL(string: "https://stream.ott.tvstartup.com/261dc2bf-9097-485f-8beb-88e8b3d303ff/master.m3u8")!\n\n    var body: some View {\n        ZStack {\n            Color.black.edgesIgnoringSafeArea(.all)\n            NativeTVPlayer(url: liveStreamURL)\n                .edgesIgnoringSafeArea(.all)\n        }\n    }\n}\n\nstruct NativeTVPlayer: UIViewControllerRepresentable {\n    let url: URL\n    func makeUIViewController(context: Context) -> AVPlayerViewController {\n        let player = AVPlayer(url: url)\n        let controller = AVPlayerViewController()\n        controller.player = player\n        controller.showsPlaybackControls = true\n        player.play()\n        return controller\n    }\n    func updateUIViewController(_ uiViewController: AVPlayerViewController, context: Context) {}\n}`
+      code: `//\n//  TearsAppleTVApp.swift\n//  T.E.A.R.S. Channel for Apple TV (tvOS)\n//  Sovereign Bundle: com.tearschannel.tvos\n//\n\nimport SwiftUI\nimport AVKit\n\n@main\nstruct TearsAppleTVApp: App {\n    var body: some Scene {\n        WindowGroup {\n            AppleTVPlayerView()\n        }\n    }\n}\n\nstruct AppleTVPlayerView: View {\n    private let liveStreamURL = URL(string: "${effectiveStreamUrl}")!\n\n    var body: some View {\n        ZStack {\n            Color.black.edgesIgnoringSafeArea(.all)\n            NativeTVPlayer(url: liveStreamURL)\n                .edgesIgnoringSafeArea(.all)\n        }\n    }\n}\n\nstruct NativeTVPlayer: UIViewControllerRepresentable {\n    let url: URL\n    func makeUIViewController(context: Context) -> AVPlayerViewController {\n        let player = AVPlayer(url: url)\n        let controller = AVPlayerViewController()\n        controller.player = player\n        controller.showsPlaybackControls = true\n        player.play()\n        return controller\n    }\n    func updateUIViewController(_ uiViewController: AVPlayerViewController, context: Context) {}\n}`
     }
   };
 
@@ -202,18 +207,43 @@ export const DeveloperPlatformsPortal: React.FC = () => {
             Developer Independence &amp; Multi-Platform Hub
           </h2>
           <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-            Take full autonomous control of <strong>T.E.A.R.S. Channel &amp; T.E.A.R.adio</strong>. Transition off TVStartup, retain your Apple App Store ID <strong className="text-amber-400 font-mono">6762139785</strong>, and self-publish across Roku, Fire TV, Samsung Tizen, LG webOS, and Google Play.
+            Take 100% autonomous control of <strong>T.E.A.R.S. Channel &amp; T.E.A.R.adio</strong>. Publish directly under your own developer accounts (<strong className="text-amber-400 font-mono">com.tearschannel.app</strong>) across Apple iOS, Google Play, Roku, Amazon Fire TV, Samsung Tizen, and LG webOS — with zero third-party vendor contracts.
           </p>
           <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-slate-400 font-mono">
             <span>Sovereign Namespace: <strong className="text-emerald-400 font-mono">com.tearschannel.app</strong></span>
-            <span>·</span>
-            <span>App Store ID: 6762139785</span>
             <span>·</span>
             <span>Developer Account: <span className="text-white">jeanelldetroit37@gmail.com</span></span>
             <span>·</span>
             <span>Website: <a href="https://tearschannel.online" target="_blank" rel="noopener noreferrer" className="text-amber-400 hover:underline">tearschannel.online</a></span>
             <span>·</span>
             <span>Direct Support: <a href="mailto:support@tearschannel.online" className="text-cyan-400 hover:underline">support@tearschannel.online</a></span>
+          </div>
+
+          {/* Sovereign Domain & QR Quick Actions */}
+          <div className="pt-3 flex flex-wrap items-center gap-3">
+            <a
+              href="https://tearschannel.online"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-black hover:bg-slate-950 border border-slate-600 hover:border-white text-white shadow-lg transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+            >
+              <Globe className="w-5 h-5 text-emerald-400 shrink-0" />
+              <div className="text-left leading-tight">
+                <span className="text-[10px] font-medium text-slate-300 block">Sovereign Web App</span>
+                <span className="text-sm font-bold tracking-tight text-white block">tearschannel.online</span>
+              </div>
+            </a>
+            <button
+              type="button"
+              onClick={() => setActiveSection('qr-codes')}
+              className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs shadow-lg transition-colors"
+            >
+              <QrCode className="w-4 h-4 shrink-0" />
+              <span>Scan Sovereign QR Codes</span>
+            </button>
+            <span className="text-xs text-slate-400 font-mono">
+              Zero vendor lock-in · Owned by T.E.A.R.S. Channel
+            </span>
           </div>
         </div>
 
@@ -234,6 +264,18 @@ export const DeveloperPlatformsPortal: React.FC = () => {
           <Unlock className="w-4 h-4" />
           <span>TVStartup Exit &amp; Developer Freedom Guide</span>
           <span className="px-1.5 py-0.2 rounded text-[10px] bg-black/20 font-mono uppercase">Blueprint</span>
+        </button>
+
+        <button
+          onClick={() => setActiveSection('qr-codes')}
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
+            activeSection === 'qr-codes'
+              ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20'
+              : 'bg-slate-900/80 text-slate-300 hover:text-white border border-slate-800'
+          }`}
+        >
+          <QrCode className="w-4 h-4" />
+          <span>Mobile App QR Codes</span>
         </button>
 
         <button
@@ -319,18 +361,18 @@ export const DeveloperPlatformsPortal: React.FC = () => {
               </div>
               
               <div>
-                <h4 className="text-base font-bold text-white">Transfer App ID 6762139785 to Your Apple Account</h4>
+                <h4 className="text-base font-bold text-white">Launch Clean Under Your Own Apple &amp; Google Developer Accounts</h4>
                 <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                  You legally own the trademark and content. Apple provides an official <strong>App Transfer</strong> protocol so you never lose ratings, downloads, or your App Store listing.
+                  Since you are cancelling your third-party vendor contract, do not pay vendor release fees or depend on legacy store IDs. Publish cleanly under your own sovereign bundle ID <strong className="text-amber-300 font-mono">com.tearschannel.app</strong>.
                 </p>
               </div>
 
               <div className="space-y-2 text-xs text-slate-300 bg-black/40 p-3.5 rounded-xl border border-slate-800 font-mono">
-                <div className="text-amber-400 font-bold mb-1">Action Steps:</div>
-                <p>1. Enroll in Apple Developer ($99/yr) at developer.apple.com with your email <span className="text-white">jeanelldetroit37@gmail.com</span>.</p>
-                <p>2. Locate your 10-character <strong>Team ID</strong> in your Apple Developer Membership.</p>
-                <p>3. Email TvStartup support: <em>&quot;Please initiate an App Store Connect App Transfer for App ID 6762139785 to my Apple Team ID [YOUR_ID] and Team Agent Apple ID jeanelldetroit37@gmail.com.&quot;</em></p>
-                <p>4. Accept the transfer in App Store Connect. The app is instantly 100% yours.</p>
+                <div className="text-amber-400 font-bold mb-1">Clean Break Action Steps:</div>
+                <p>1. Enroll directly in Apple Developer ($99/yr) and Google Play Console ($25 one-time) with <span className="text-white">jeanelldetroit37@gmail.com</span>.</p>
+                <p>2. Export your channel icons, screenshots, and VOD files before your cancellation date.</p>
+                <p>3. Publish fresh builds under <span className="text-emerald-400">com.tearschannel.app</span> with your independent HLS stream URL.</p>
+                <p>4. Print all QR codes pointing to <span className="text-amber-300">tearschannel.online</span> so your links never break again.</p>
               </div>
             </div>
 
@@ -893,7 +935,7 @@ export const DeveloperPlatformsPortal: React.FC = () => {
               </p>
               <div className="p-2.5 bg-black/60 rounded-xl font-mono text-[11px] text-slate-300 border border-slate-800">
                 <span className="text-slate-500 block">Sovereign App ID:</span>
-                <span className="text-cyan-400 truncate block">com.tearschannel.app (ID: 6762139785)</span>
+                <span className="text-cyan-400 truncate block">com.tearschannel.app</span>
               </div>
             </div>
 
@@ -1030,6 +1072,15 @@ export const DeveloperPlatformsPortal: React.FC = () => {
             </div>
           </div>
 
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* TAB: MOBILE APP DOWNLOAD QR CODE STUDIO */}
+      {/* ============================================================== */}
+      {activeSection === 'qr-codes' && (
+        <div className="animate-in fade-in duration-200">
+          <MobileAppQrGenerator />
         </div>
       )}
 

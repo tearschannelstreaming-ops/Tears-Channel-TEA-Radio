@@ -443,3 +443,52 @@ export interface SmartCashWallet {
   affiliateTier: 'Bronze Partner' | 'Silver Broker Affiliate' | 'Gold Master Co-Op' | 'Diamond Principal';
   lastRollTimestamp: number;
 }
+
+export interface FrequencyScoutSource {
+  title: string;
+  uri: string;
+}
+
+export type FrequencyComplianceStatus =
+  | 'Candidate Clear'
+  | 'Waiver Needed (2nd-Adj)'
+  | '1st-Adj Conflict'
+  | 'Co-Channel Occupied';
+
+export interface FrequencyProximityMetrics {
+  nearestConflictDistance: string;
+  channelSeparation: string;
+  serviceContourRadius: string;
+}
+
+export interface FrequencyCandidate {
+  frequencyMhz: string;
+  channelNumber: number;
+  bandType: 'NCE / LPFM Reserved (88.1–91.9)' | 'Commercial / Translator Band (92.1–107.9)';
+  complianceStatus: FrequencyComplianceStatus;
+  eligibleServices: string[];
+  nearbyConflicts: string;
+  spacingAnalysis: string;
+  fccRuleRef: string;
+  recommendedAction: string;
+  proximityMetrics?: FrequencyProximityMetrics;
+}
+
+export interface FrequencyScoutResult {
+  resolvedAddress: string;
+  decimalCoords: {
+    lat: string;
+    lng: string;
+  };
+  dmsCoords: {
+    lat: string;
+    lng: string;
+  };
+  executiveSummary: string;
+  fccWindowNotice: string;
+  frequencies: FrequencyCandidate[];
+  sources: FrequencyScoutSource[];
+  searchQueries: string[];
+  scoutedAt: string;
+}
+

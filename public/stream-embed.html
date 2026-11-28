@@ -3,34 +3,90 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>T.E.A.R.S. Channel Live Stream Embed</title>
+  <title>T.E.A.R.S. Channel — Sovereign Live Stream Player</title>
   <style>
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #000; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-    .video-wrapper{position:relative;width:100%;max-width:100%;margin:0 auto;height:100%;}
-    .video-wrapper::before{content:"";display:block;padding-top:56.25%;}
-    #video_holder{position:absolute;top:0;left:0;width:100%;height:100%;}
-    @media (max-width:480px){.video-wrapper{max-width:100%;}}
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #070c16;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tears-video-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      background: #000;
+    }
+    #tears_live_player {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    #standby_notice {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 8px;
+    }
+    #standby_notice h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    #standby_notice p {
+      margin: 0;
+      font-size: 13px;
+      color: #94a3b8;
+      max-width: 420px;
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
-  <div class="video-wrapper">
-    <div id="video_holder"></div>
+  <div class="tears-video-wrapper">
+    <video id="tears_live_player" controls playsinline autoplay muted></video>
+    <div id="standby_notice">
+      <h1>T.E.A.R.S. Channel Sovereign Player</h1>
+      <p>Pass your independent HLS master URL via <code>?src=https://.../master.m3u8</code> or configure it inside T.E.A.R.S. Studio CMS.</p>
+    </div>
   </div>
-  <script type="text/javascript" src="https://vod-lb-cdn.tvstartupengine.com/tvs-asset/library/clappr.min.js"></script>
-  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@clappr/hlsjs-playback@latest/dist/hlsjs-playback.min.js"></script>
-  <script type="text/javascript">
-    var isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    var clapprPlayer = new Clappr.Player({
-      "parentId": "#video_holder",
-      "source": "https://stream.ott.tvstartup.com/261dc2bf-9097-485f-8beb-88e8b3d303ff/master.m3u8",
-      "width": "100%",
-      "height": "100%",
-      "autoPlay": true,
-      "mute": true,
-      "playback": { "playsinline": true },
-      "plugins": isMobile ? [] : (typeof HlsjsPlayback !== 'undefined' ? [HlsjsPlayback] : [])
-    });
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var streamUrl = (params.get("src") || "").trim();
+      var video = document.getElementById("tears_live_player");
+      var notice = document.getElementById("standby_notice");
+
+      if (!streamUrl) {
+        video.style.display = "none";
+        notice.style.display = "flex";
+        return;
+      }
+
+      if (window.Hls && Hls.isSupported()) {
+        var hls = new Hls({ enableWorker: true, lowLatencyMode: true });
+        hls.loadSource(streamUrl);
+        hls.attachMedia(video);
+      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = streamUrl;
+      }
+    })();
   </script>
 </body>
 </html>

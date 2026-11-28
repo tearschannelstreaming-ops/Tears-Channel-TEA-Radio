@@ -1,17 +1,27 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   Play, Pause, Volume2, VolumeX, Maximize2, Radio,
-  Tv, Building2, Briefcase, Eye, Share2, Sparkles, AlertCircle, MessageSquare
+  Tv, Building2, Eye, Share2, AlertCircle, MessageSquare, Megaphone, RotateCcw
 } from 'lucide-react';
-import { Channel, ChannelId } from '../types';
+import { ChannelId } from '../types';
 import { CHANNELS, TICKER_HEADLINES, CHANNEL_CONFIG } from '../data/mockData';
 import { tearRadioAudio } from '../utils/audioSynth';
 import { LiveBroadcastChat } from './LiveBroadcastChat';
 import { HlsLivePlayer } from './HlsLivePlayer';
+import { useBroadcastStreamUrl } from '../utils/streamConfig';
+import { STEARSAFE_AD_VIDEO_URL } from '../utils/brandMedia';
+import { recordAdClick, recordAdImpression } from '../utils/adPerformanceTracker';
+import { ChannelSplashIntro } from './ChannelSplashIntro';
+import {
+  AD_SPLASH_CONFIG_UPDATED_EVENT,
+  AdSplashSettings,
+  loadAdSplashConfig,
+} from '../utils/adSplashConfig';
 
 interface LivePlayerProps {
   currentChannelId: ChannelId;
   onSelectChannel: (channelId: ChannelId) => void;
+  onReplaySplash?: () => void;
   onNavigateToRealEstate?: () => void;
   onNavigateToAdvertise?: () => void;
   onNavigateToSchedule?: () => void;
@@ -20,6 +30,7 @@ interface LivePlayerProps {
 export const LivePlayer: React.FC<LivePlayerProps> = ({
   currentChannelId,
   onSelectChannel,
+  onReplaySplash,
   onNavigateToRealEstate,
   onNavigateToAdvertise,
   onNavigateToSchedule
@@ -33,11 +44,38 @@ export const LivePlayer: React.FC<LivePlayerProps> = ({
   const [viewerCount, setViewerCount] = useState(14820);
   const [copiedLink, setCopiedLink] = useState(false);
   const [showChat, setShowChat] = useState(true);
+  const [isPlayingStearSafeAd, setIsPlayingStearSafeAd] = useState(false);
+  const [splashConfig, setSplashConfig] = useState<AdSplashSettings>(() => loadAdSplashConfig());
+  const [showInitSplash, setShowInitSplash] = useState(false);
+  const { streamUrl, updateStreamUrl } = useBroadcastStreamUrl();
   const [streamViewMode, setStreamViewMode] = useState<'live-hls' | 'station-graphic'>('live-hls');
   const [audioVisualizerLevels, setAudioVisualizerLevels] = useState<number[]>([40, 65, 80, 50, 90, 75, 45, 85, 60, 70, 95, 55]);
   const playerRef = useRef<HTMLDivElement>(null);
+  const adVideoRef = useRef<HTMLVideoElement | null>(null);
+  const businessVideoRef = useRef<HTMLVideoElement | null>(null);
+  const prevChannelRef = useRef<ChannelId>(currentChannelId);
+  const initializedChannelsRef = useRef<Set<ChannelId>>(new Set());
 
   const activeChannel = CHANNELS.find(c => c.id === currentChannelId) || CHANNELS[0];
+
+  // Sync live changes from Studio CMS Ad Splash Configuration
+  useEffect(() => {
+    const syncConfig = () => setSplashConfig(loadAdSplashConfig());
+    window.addEventListener(AD_SPLASH_CONFIG_UPDATED_EVENT, syncConfig);
+    return () => window.removeEventListener(AD_SPLASH_CONFIG_UPDATED_EVENT, syncConfig);
+  }, []);
+
+  // Trigger branded Ad Splash overlay whenever switching to a new channel stream
+  useEffect(() => {
+    if (prevChannelRef.current !== currentChannelId) {
+      prevChannelRef.current = currentChannelId;
+      if (splashConfig.enabled && splashConfig.triggerOnStreamInit) {
+        setShowInitSplash(true);
+        setIsPlaying(true);
+        initializedChannelsRef.current.add(currentChannelId);
+      }
+    }
+  }, [currentChannelId, splashConfig.enabled, splashConfig.triggerOnStreamInit]);
 
   // Viewer count jitter simulation
   useEffect(() => {
@@ -60,7 +98,7 @@ export const LivePlayer: React.FC<LivePlayerProps> = ({
 
   // Audio handling for T.E.A.R.adio channel
   useEffect(() => {
-    if (currentChannelId === 'tear-radio' && isPlaying && !isMuted) {
+    if (currentChannelId === 'tear-radio' && isPlaying && !isMuted && !isPlayingStearSafeAd && !showInitSplash) {
       tearRadioAudio.setVolume(volume);
       tearRadioAudio.start();
     } else {
@@ -69,10 +107,58 @@ export const LivePlayer: React.FC<LivePlayerProps> = ({
     return () => {
       tearRadioAudio.stop();
     };
-  }, [currentChannelId, isPlaying, isMuted, volume]);
+  }, [currentChannelId, isPlaying, isMuted, volume, isPlayingStearSafeAd, showInitSplash]);
+
+  // Sync S.T.E.A.R.Safe commercial video playback with LivePlayer controls
+  useEffect(() => {
+    const activeVideo = isPlayingStearSafeAd
+      ? adVideoRef.current
+      : currentChannelId === 'business-spotlight'
+      ? businessVideoRef.current
+      : null;
+
+    if (!activeVideo) return;
+    activeVideo.muted = isMuted;
+    activeVideo.volume = volume;
+    if (isPlaying || isPlayingStearSafeAd) {
+      activeVideo.play().catch(() => {
+        activeVideo.muted = true;
+        activeVideo.play().catch(() => {});
+      });
+    } else {
+      activeVideo.pause();
+    }
+  }, [isPlaying, isMuted, volume, isPlayingStearSafeAd, currentChannelId]);
+
+  // Log real Ad Performance Tracker impression whenever S.T.E.A.R.Safe commercial airs
+  useEffect(() => {
+    if (isPlayingStearSafeAd || (currentChannelId === 'business-spotlight' && isPlaying)) {
+      recordAdImpression({
+        adId: 'ad-spot-stearsafe-30',
+        title: 'S.T.E.A.R.Safe Official Commercial — Transaction Certainty',
+        sponsor: 'S.T.E.A.R.Safe Technologies Inc.',
+        targetUrl: 'https://stearsafe.com',
+        category: 'Commercial',
+        channel: isPlayingStearSafeAd ? `${activeChannel.number} · Ad Break` : 'Ch 104 · Business Spotlight',
+        source: 'Live Player',
+      });
+    }
+  }, [isPlayingStearSafeAd, currentChannelId]);
 
   const togglePlay = () => {
-    setIsPlaying(prev => !prev);
+    setIsPlaying((prev) => {
+      const next = !prev;
+      if (
+        next &&
+        splashConfig.enabled &&
+        splashConfig.triggerOnStreamInit &&
+        !initializedChannelsRef.current.has(currentChannelId)
+      ) {
+        initializedChannelsRef.current.add(currentChannelId);
+        setShowInitSplash(true);
+      }
+      return next;
+    });
   };
 
   const toggleMute = () => {
@@ -130,11 +216,13 @@ export const LivePlayer: React.FC<LivePlayerProps> = ({
           {/* Live Video Broadcast Stream for T.E.A.R.S. Channel Primetime */}
           {currentChannelId === 'tears-prime' && streamViewMode === 'live-hls' && (
             <HlsLivePlayer
-              streamUrl="https://stream.ott.tvstartup.com/261dc2bf-9097-485f-8beb-88e8b3d303ff/master.m3u8"
-              isPlaying={isPlaying}
+              streamUrl={streamUrl}
+              isPlaying={isPlaying && !showInitSplash && !isPlayingStearSafeAd}
               isMuted={isMuted}
               volume={volume}
               onPlayStateChange={setIsPlaying}
+              onUpdateStreamUrl={updateStreamUrl}
+              onShowStationBillboard={() => setStreamViewMode('station-graphic')}
               channelName={activeChannel.name}
             />
           )}
@@ -252,29 +340,84 @@ export const LivePlayer: React.FC<LivePlayerProps> = ({
             </div>
           )}
 
-          {currentChannelId === 'business-spotlight' && (
-            <div className="absolute inset-0 bg-gradient-to-tr from-slate-950 via-slate-900 to-blue-950/50 flex items-center justify-center">
-              <div className="relative z-10 text-center px-6 max-w-2xl">
-                <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-950/80 backdrop-blur-md rounded-md border border-blue-500/40 text-blue-300 text-xs font-semibold mb-4">
-                  <Briefcase className="w-3.5 h-3.5" />
-                  <span>INNOVATION & ADVERTISEMENT</span>
+          {currentChannelId === 'business-spotlight' && !isPlayingStearSafeAd && (
+            <div className="absolute inset-0 bg-black flex items-center justify-center">
+              <video
+                ref={businessVideoRef}
+                src={STEARSAFE_AD_VIDEO_URL}
+                loop
+                playsInline
+                autoPlay={isPlaying}
+                muted={isMuted}
+                className="w-full h-full object-contain bg-black"
+              />
+              <div className="absolute bottom-20 left-4 z-20 flex flex-wrap items-center gap-2">
+                <div className="px-3 py-1.5 rounded-lg bg-slate-950/85 border border-slate-700/80 text-xs text-slate-200">
+                  <span className="font-semibold text-amber-400">S.T.E.A.R.Safe Official Commercial</span>
+                  <span className="mx-1.5 text-slate-500">·</span>
+                  <span className="font-mono text-[11px] text-cyan-300">stearsafe.com</span>
                 </div>
-                <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-3">
-                  S.T.E.A.R.Safe Technologies & Motor City Commerce
-                </h2>
-                <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-                  Spotlighting patented automotive safety technology, driver protection systems, and high-impact commercial advertisements across Roku TV.
-                </p>
-                <div className="mt-5 flex items-center justify-center gap-3">
-                  <button 
-                    onClick={onNavigateToAdvertise}
-                    className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-black font-semibold text-xs rounded-lg transition-colors"
+                {onNavigateToAdvertise && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      recordAdClick({
+                        adId: 'ad-spot-stearsafe-30',
+                        title: 'S.T.E.A.R.Safe Official Commercial — Transaction Certainty',
+                        sponsor: 'S.T.E.A.R.Safe Technologies Inc.',
+                        targetUrl: 'https://stearsafe.com',
+                        category: 'Commercial',
+                        channel: 'Ch 104 · Business Spotlight',
+                        source: 'Live Player',
+                      });
+                      onNavigateToAdvertise();
+                    }}
+                    className="px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-xs rounded-lg transition-colors"
                   >
                     Book Commercial Airtime
                   </button>
-                </div>
+                )}
               </div>
             </div>
+          )}
+
+          {/* On-Demand S.T.E.A.R.Safe Commercial Ad Break Overlay */}
+          {isPlayingStearSafeAd && (
+            <div className="absolute inset-0 z-25 bg-black flex items-center justify-center">
+              <video
+                ref={adVideoRef}
+                src={STEARSAFE_AD_VIDEO_URL}
+                autoPlay
+                playsInline
+                muted={isMuted}
+                onEnded={() => setIsPlayingStearSafeAd(false)}
+                className="w-full h-full object-contain bg-black"
+              />
+              <div className="absolute top-14 left-4 right-4 z-30 flex items-center justify-between gap-2">
+                <div className="px-3 py-1 rounded-md bg-amber-400 text-slate-950 text-[11px] font-bold uppercase tracking-wider">
+                  Commercial Break · S.T.E.A.R.Safe (stearsafe.com)
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsPlayingStearSafeAd(false)}
+                  className="px-3 py-1 rounded-md bg-slate-950/90 hover:bg-slate-900 border border-slate-700 text-xs font-semibold text-white transition-colors"
+                >
+                  Return to Live Broadcast
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Branded Stream Initialization Ad Splash Overlay (configured in TearsStudioCMS) */}
+          {showInitSplash && (
+            <ChannelSplashIntro
+              inline
+              channelLabel={`${activeChannel.number} · ${activeChannel.name}`}
+              onComplete={() => {
+                setShowInitSplash(false);
+                setIsPlaying(true);
+              }}
+            />
           )}
 
           {/* CRT Broadcast Scanlines Overlay */}
@@ -356,6 +499,35 @@ export const LivePlayer: React.FC<LivePlayerProps> = ({
 
             {/* Extra Controls */}
             <div className="flex items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPlayingStearSafeAd((prev) => !prev);
+                  if (!isPlayingStearSafeAd) setIsPlaying(true);
+                }}
+                className={`px-2.5 py-1 rounded border text-[11px] font-bold transition-colors flex items-center gap-1 whitespace-nowrap ${
+                  isPlayingStearSafeAd
+                    ? 'bg-amber-400 text-slate-950 border-amber-300'
+                    : 'text-amber-300 border-amber-500/40 hover:bg-amber-400/15'
+                }`}
+                title="Play Official S.T.E.A.R.Safe Commercial Ad Break"
+              >
+                <Megaphone className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{isPlayingStearSafeAd ? 'Exit Ad' : 'S.T.E.A.R.Safe Ad'}</span>
+              </button>
+
+              {onReplaySplash && (
+                <button
+                  type="button"
+                  onClick={onReplaySplash}
+                  className="px-2 py-1 rounded border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800 text-[11px] font-medium transition-colors flex items-center gap-1 whitespace-nowrap"
+                  title="Replay T.E.A.R.S. Channel Video Splash Intro"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span className="hidden md:inline">Splash</span>
+                </button>
+              )}
+
               <button
                 onClick={() => setShowCaptions(prev => !prev)}
                 className={`px-2 py-1 rounded border text-[11px] font-bold transition-colors ${

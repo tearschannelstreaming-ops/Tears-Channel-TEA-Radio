@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Radio, Play, Pause, Volume2, VolumeX, Car, ShieldAlert, Award, Music, ArrowRight } from 'lucide-react';
+import { Radio, Play, Pause, Volume2, VolumeX, Car, ShieldAlert, Music, ArrowRight } from 'lucide-react';
 import { tearRadioAudio } from '../utils/audioSynth';
+import { RadioFrequencyScout } from './RadioFrequencyScout';
 
 interface TearRadioBarProps {
   onNavigateToDistribution?: () => void;
@@ -192,6 +193,9 @@ export const TearRadioBar: React.FC<TearRadioBarProps> = ({ onNavigateToDistribu
           ))}
         </div>
       </div>
+
+      {/* Radio Frequency Scout Tool (Google Search Grounded FCC Compliance) */}
+      <RadioFrequencyScout />
 
       {/* Driver Safety & Technology Affiliation */}
       <div className="p-6 rounded-2xl bg-slate-900/40 border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-6">

@@ -23,6 +23,8 @@ import { TearRadioMusicDistribution } from './components/TearRadioMusicDistribut
 import { TearSafeSocialHub } from './components/TearSafeSocialHub';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { OfflineFallbackPage } from './components/OfflineFallbackPage';
+import { ChannelSplashIntro } from './components/ChannelSplashIntro';
+import { loadAdSplashConfig } from './utils/adSplashConfig';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { ChannelId, VodItem } from './types';
 import { VOD_ITEMS } from './data/mockData';
@@ -34,7 +36,34 @@ export default function App() {
   const [activeVod, setActiveVod] = useState<VodItem | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [studioInitialSection, setStudioInitialSection] = useState<'dashboard' | 'ad-splash'>('dashboard');
+  const [studioInitialAdSplashTab, setStudioInitialAdSplashTab] = useState<'splash' | 'superbowl-2028'>('splash');
+  const [showSplashIntro, setShowSplashIntro] = useState<boolean>(() => {
+    try {
+      const cfg = loadAdSplashConfig();
+      if (!cfg.enabled || !cfg.triggerOnAppStart) return false;
+      return sessionStorage.getItem('tears_channel_splash_played_v1') !== '1';
+    } catch {
+      return true;
+    }
+  });
   const isOnline = useOnlineStatus();
+
+  const handleOpenSuperBowlBidding = () => {
+    setStudioInitialSection('ad-splash');
+    setStudioInitialAdSplashTab('superbowl-2028');
+    setActiveTab('studio');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleFinishSplash = () => {
+    setShowSplashIntro(false);
+    try {
+      sessionStorage.setItem('tears_channel_splash_played_v1', '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   // Read URL query parameters on initial load
   useEffect(() => {
@@ -61,6 +90,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0b0f17] text-slate-100 flex flex-col font-sans">
+      {showSplashIntro && <ChannelSplashIntro onComplete={handleFinishSplash} />}
       
       {/* Top Bar with Official Medallion Logo, Navigation, Settings Gear & Primary Action */}
       <Header
@@ -87,7 +117,7 @@ export default function App() {
           onClick={() => setActiveTab('developer')}
           className="hidden lg:inline-block underline text-amber-200 hover:text-white font-mono text-[11px]"
         >
-          iOS App ID: 6762139785 →
+          Sovereign Apps &amp; QR Codes →
         </button>
       </div>
 
@@ -102,6 +132,7 @@ export default function App() {
             <LivePlayer
               currentChannelId={currentChannelId}
               onSelectChannel={setCurrentChannelId}
+              onReplaySplash={() => setShowSplashIntro(true)}
               onNavigateToSchedule={() => {
                 setActiveTab('guide');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -208,7 +239,7 @@ export default function App() {
 
         {/* Tab: T.E.A.R.adio */}
         {activeTab === 'radio' && (
-          <TearRadioBar />
+          <TearRadioBar onNavigateToDistribution={() => setActiveTab('music')} />
         )}
 
         {/* Tab: Media Title Error Scanner & Deduplication Audit */}
@@ -223,7 +254,7 @@ export default function App() {
 
         {/* Tab: Advertise */}
         {activeTab === 'advertise' && (
-          <AdvertisePortal />
+          <AdvertisePortal onOpenSuperBowlBidding={handleOpenSuperBowlBidding} />
         )}
 
         {/* Tab: FAQ & Knowledge Base */}
@@ -233,7 +264,11 @@ export default function App() {
 
         {/* Tab: Studio CMS & Ingestion Suite */}
         {activeTab === 'studio' && (
-          <TearsStudioCMS onSelectTab={setActiveTab} />
+          <TearsStudioCMS
+            onSelectTab={setActiveTab}
+            initialSection={studioInitialSection}
+            initialAdSplashTab={studioInitialAdSplashTab}
+          />
         )}
 
         {/* Tab: Patentable Innovations & Clean-Room IP Lab */}

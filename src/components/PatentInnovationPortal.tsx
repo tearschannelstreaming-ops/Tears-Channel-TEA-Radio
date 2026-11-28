@@ -624,7 +624,7 @@ export const PatentInnovationPortal: React.FC<PatentInnovationPortalProps> = ({ 
           <div className="p-3.5 rounded-xl bg-black/40 border border-slate-800 space-y-1">
             <span className="font-bold text-white block">2. Interoperable Device Endpoints</span>
             <p>
-              References to Apple iOS, Roku TV, tvOS, and Fire TV are strictly interoperability specifications for multi-device app store publishing (App ID: 6762139785; Sovereign Target Bundle: com.tearschannel.app) under fair nominative use.
+              References to Apple iOS, Roku TV, tvOS, Google Play, and Fire TV are strictly interoperability specifications for multi-device app store publishing (Sovereign Bundle: com.tearschannel.app) under fair nominative use.
             </p>
           </div>
           <div className="p-3.5 rounded-xl bg-black/40 border border-slate-800 space-y-1">

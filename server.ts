@@ -4,6 +4,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
+import { GoogleGenAI } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -166,6 +167,211 @@ async function startServer() {
     res.json({ status: 'ok', time: new Date().toISOString() });
   });
 
+  // Server-side Gemini + Google Search Grounding for LPFM / FM Radio Frequency Scout
+  app.post('/api/radio/frequency-scout', async (req, res) => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({
+        error: 'GEMINI_API_KEY is not configured. Please add your Gemini API key in Settings > Secrets.'
+      });
+    }
+
+    const {
+      address = '14177 Saint Marys St, Detroit, MI 48227',
+      latitude,
+      longitude,
+      serviceClass = 'all'
+    } = req.body || {};
+
+    const cleanAddress = String(address).trim();
+    if (!cleanAddress) {
+      return res.status(400).json({ error: 'Transmitter street address is required.' });
+    }
+
+    try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build'
+          }
+        }
+      });
+
+      const coordHint =
+        latitude && longitude
+          ? `Provided site coordinates: ${String(latitude).trim()}, ${String(longitude).trim()}. Verify and convert to both Decimal and DMS (NAD83).`
+          : `Use Google Search to determine the exact decimal and DMS (NAD83) latitude and longitude for "${cleanAddress}".`;
+
+      const serviceInstruction =
+        serviceClass === 'lpfm'
+          ? 'Focus specifically on 100-watt Low Power FM (LPFM) availability under 47 CFR § 73.807 (co-channel, 1st-adjacent ±0.2 MHz, 2nd-adjacent ±0.4 MHz, and US-Canada border constraints).'
+          : serviceClass === 'part15'
+          ? 'Focus specifically on FCC Part 15 unlicensed FM micro-broadcasting (§ 15.239, 250 µV/m at 3 meters) and identify the quietest gap frequencies with minimal local bleed-over.'
+          : serviceClass === 'nce'
+          ? 'Focus specifically on the NCE Reserved Band (88.1–91.9 MHz, FCC Channels 201–220).'
+          : 'Evaluate both the NCE/LPFM Reserved Band (88.1–91.9 MHz) and the Commercial/Translator Band (92.1–107.9 MHz) for LPFM (47 CFR § 73.807) and Part 15 (§ 15.239).';
+
+      const prompt = `Perform a real, live Google Search frequency compliance audit for a prospective low-power FM broadcast site at: "${cleanAddress}".
+${coordHint}
+${serviceInstruction}
+
+Look up all active full-power FM stations, LPFM stations, FM translators, and cross-border Canadian (e.g., Windsor, Ontario) stations that serve or overlap this exact area, as well as current FCC LPFM filing window status.
+
+Return ONLY a valid JSON object wrapped in \`\`\`json ... \`\`\` fences matching this exact TypeScript shape (include 14 to 20 representative FM frequencies from 88.1 MHz to 107.9 MHz covering both the best candidate/waiver slots and key occupied/conflicted Detroit-area channels):
+{
+  "resolvedAddress": "Full standardized address",
+  "decimalCoords": { "lat": "42.390433", "lng": "-83.206127" },
+  "dmsCoords": { "lat": "42° 23' 25.6\\" N", "lng": "83° 12' 22.1\\" W" },
+  "executiveSummary": "2-3 concise sentences summarizing spectrum congestion, border constraints, and the most realistic licensing or Part 15 paths at this site.",
+  "fccWindowNotice": "1 concise sentence explaining current FCC LPFM vs translator filing window status and nonprofit 47 CFR § 73.853 eligibility.",
+  "frequencies": [
+    {
+      "frequencyMhz": "96.7 MHz",
+      "channelNumber": 244,
+      "bandType": "Commercial / Translator Band (92.1–107.9)",
+      "complianceStatus": "Candidate Clear | Waiver Needed (2nd-Adj) | 1st-Adj Conflict | Co-Channel Occupied",
+      "eligibleServices": ["LPFM (100W)", "Part 15 Unlicensed"],
+      "nearbyConflicts": "Exact callsigns and cities of stations on or adjacent to this frequency",
+      "spacingAnalysis": "Exact kHz separation and § 73.807 / Canadian border notes",
+      "fccRuleRef": "47 CFR § 73.807",
+      "recommendedAction": "Specific next step for FCC compliance or on-site RF verification",
+      "proximityMetrics": {
+        "nearestConflictDistance": "Approximate distance in miles from site to nearest conflicting transmitter (e.g. '4.2 mi SE · Detroit')",
+        "channelSeparation": "Frequency offset in kHz (e.g. '±400 kHz (2nd-Adj)' or '0 kHz (Co-Channel)')",
+        "serviceContourRadius": "Estimated 60 dBu coverage radius (e.g. '~3.5 mi (100W LPFM)' or '~200 ft (Part 15)')"
+      }
+    }
+  ]
+}
+
+Use ONLY one of these exact strings for complianceStatus: "Candidate Clear", "Waiver Needed (2nd-Adj)", "1st-Adj Conflict", or "Co-Channel Occupied".
+Use ONLY one of these exact strings for bandType: "NCE / LPFM Reserved (88.1–91.9)" or "Commercial / Translator Band (92.1–107.9)".`;
+
+      const callGeminiWithRetry = async () => {
+        const maxAttempts = 3;
+        let lastError: unknown;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          try {
+            return await ai.models.generateContent({
+              model: 'gemini-4-hydrogen',
+              contents: prompt,
+              config: {
+                systemInstruction:
+                  'You are an FCC broadcast spectrum compliance engineer assisting with Low Power FM (LPFM) and Part 15 site analysis. Always ground your findings in Google Search results and output clean JSON inside ```json fences.',
+                tools: [{ googleSearch: {} }]
+              }
+            });
+          } catch (err: any) {
+            lastError = err;
+            const code = typeof err?.status === 'number' ? err.status : 0;
+            const isRetryable = code === 429 || code === 503 || code === 500;
+            if (!isRetryable || attempt === maxAttempts) {
+              throw err;
+            }
+            const delayMs = 800 * Math.pow(2, attempt - 1);
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
+          }
+        }
+        throw lastError;
+      };
+
+      const response = await callGeminiWithRetry();
+
+      const rawText = (response.text || '').trim();
+      const fencedMatch = rawText.match(/```json\s*([\s\S]*?)```/i) || rawText.match(/```\s*([\s\S]*?)```/);
+      const jsonCandidate = fencedMatch ? fencedMatch[1].trim() : rawText;
+
+      let parsed: Record<string, any>;
+      try {
+        parsed = JSON.parse(jsonCandidate);
+      } catch {
+        const firstBrace = jsonCandidate.indexOf('{');
+        const lastBrace = jsonCandidate.lastIndexOf('}');
+        if (firstBrace === -1 || lastBrace === -1) {
+          throw new Error('Model response did not return valid structured frequency data.');
+        }
+        parsed = JSON.parse(jsonCandidate.slice(firstBrace, lastBrace + 1));
+      }
+
+      const groundingMetadata = response.candidates?.[0]?.groundingMetadata;
+      const rawChunks = groundingMetadata?.groundingChunks || [];
+      const seenUris = new Set<string>();
+      const sources: Array<{ title: string; uri: string }> = [];
+
+      for (const chunk of rawChunks) {
+        const uri = chunk?.web?.uri;
+        if (uri && !seenUris.has(uri)) {
+          seenUris.add(uri);
+          sources.push({
+            title: chunk?.web?.title || uri,
+            uri
+          });
+        }
+      }
+
+      return res.json({
+        resolvedAddress: parsed.resolvedAddress || cleanAddress,
+        decimalCoords: parsed.decimalCoords || {
+          lat: latitude || '42.390433',
+          lng: longitude || '-83.206127'
+        },
+        dmsCoords: parsed.dmsCoords || {
+          lat: `42° 23' 25.6" N`,
+          lng: `83° 12' 22.1" W`
+        },
+        executiveSummary:
+          parsed.executiveSummary || 'Frequency compliance scan completed.',
+        fccWindowNotice:
+          parsed.fccWindowNotice ||
+          'Verify FCC Media Bureau LPFM filing window dates and nonprofit eligibility before submitting Form 2100 Schedule 318.',
+        frequencies: Array.isArray(parsed.frequencies) ? parsed.frequencies : [],
+        sources,
+        searchQueries: groundingMetadata?.webSearchQueries || [],
+        scoutedAt: new Date().toISOString()
+      });
+    } catch (error: any) {
+      console.error('Radio Frequency Scout error:', error);
+      let status = typeof error?.status === 'number' ? error.status : 500;
+      let parsedMessage =
+        typeof error?.message === 'string'
+          ? error.message
+          : 'Failed to run Google Search frequency compliance scan.';
+      let errorCode: string | undefined;
+
+      // Unwrap nested JSON error blobs returned by the Gemini SDK
+      if (parsedMessage.trim().startsWith('{')) {
+        try {
+          const parsedErr = JSON.parse(parsedMessage);
+          const nested = parsedErr?.error || parsedErr;
+          if (typeof nested?.code === 'number') status = nested.code;
+          if (typeof nested?.status === 'string') errorCode = nested.status;
+          if (typeof nested?.message === 'string') parsedMessage = nested.message;
+        } catch {
+          // Keep original string if not valid JSON
+        }
+      }
+
+      let userMessage = parsedMessage;
+      if (status === 429 || errorCode === 'RESOURCE_EXHAUSTED') {
+        userMessage =
+          'Gemini API quota limit reached (429 RESOURCE_EXHAUSTED). Please retry shortly or select a billing-enabled API key in Settings > Secrets.';
+      } else if (
+        status === 403 ||
+        errorCode === 'PERMISSION_DENIED' ||
+        errorCode === 'API_KEY_INVALID'
+      ) {
+        userMessage =
+          'Gemini API key permission or validation error. Please verify your GEMINI_API_KEY in Settings > Secrets.';
+      }
+
+      return res.status(status).json({
+        error: userMessage,
+        code: errorCode
+      });
+    }
+  });
+
   app.get('/api/chat/messages', (req, res) => {
     const channel = (req.query.channel as string) || 'tears-prime';
     res.json({
@@ -250,7 +456,20 @@ async function startServer() {
   });
 
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  const wss = new WebSocketServer({ noServer: true });
+
+  server.on('upgrade', (req, socket, head) => {
+    try {
+      const pathname = new URL(req.url || '/', 'http://localhost').pathname;
+      if (pathname === '/ws') {
+        wss.handleUpgrade(req, socket, head, (ws) => {
+          wss.emit('connection', ws, req);
+        });
+      }
+    } catch {
+      socket.destroy();
+    }
+  });
 
   // HTTP POST Fallback for messages
   app.post('/api/chat/messages', (req, res) => {
@@ -475,7 +694,12 @@ async function startServer() {
     const vite = await createViteServer({
       server: { 
         middlewareMode: true,
-        hmr: process.env.DISABLE_HMR === 'true' ? false : undefined
+        allowedHosts: true,
+        hmr: false,
+        ws: {
+          server,
+          path: '/vite-hmr'
+        }
       },
       appType: 'spa'
     });

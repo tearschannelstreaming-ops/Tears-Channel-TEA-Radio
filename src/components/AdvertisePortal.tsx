@@ -1,11 +1,39 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AD_PACKAGES } from '../data/mockData';
 import { AdPackage } from '../types';
-import { Megaphone, CheckCircle2, Tv, Radio, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react';
+import { Megaphone, CheckCircle2, ArrowRight, ShieldCheck, Film, Trophy, Gavel } from 'lucide-react';
+import { STEARSAFE_AD_VIDEO_URL, TEARS_SPLASH_VIDEO_URL } from '../utils/brandMedia';
+import {
+  SUPERBOWL_2028_BIDS_STORAGE_KEY,
+  SUPERBOWL_2028_BIDS_UPDATED_EVENT,
+  SuperBowlAuctionState,
+  loadSuperBowlAuctionState,
+} from '../utils/adSplashConfig';
 
-export const AdvertisePortal: React.FC = () => {
+interface AdvertisePortalProps {
+  onOpenSuperBowlBidding?: () => void;
+}
+
+export const AdvertisePortal: React.FC<AdvertisePortalProps> = ({ onOpenSuperBowlBidding }) => {
   const [selectedPackage, setSelectedPackage] = useState<AdPackage>(AD_PACKAGES[1]);
   const [submitted, setSubmitted] = useState(false);
+  const [auction, setAuction] = useState<SuperBowlAuctionState>(() => loadSuperBowlAuctionState());
+
+  useEffect(() => {
+    const sync = () => setAuction(loadSuperBowlAuctionState());
+    const syncFromStorage = (e: StorageEvent) => {
+      if (e.key === SUPERBOWL_2028_BIDS_STORAGE_KEY) sync();
+    };
+    window.addEventListener(SUPERBOWL_2028_BIDS_UPDATED_EVENT, sync);
+    window.addEventListener('storage', syncFromStorage);
+    return () => {
+      window.removeEventListener(SUPERBOWL_2028_BIDS_UPDATED_EVENT, sync);
+      window.removeEventListener('storage', syncFromStorage);
+    };
+  }, []);
+
+  const totalCommitted = auction.slots.reduce((sum, s) => sum + s.currentBid, 0);
+  const totalBids = auction.slots.reduce((sum, s) => sum + s.bidCount, 0);
   const [formData, setFormData] = useState({
     businessName: '',
     contactName: '',
@@ -55,6 +83,127 @@ export const AdvertisePortal: React.FC = () => {
             <span>T.E.A.R.adio Drive-Time Drops</span>
             <span>·</span>
             <span>Ad Desk: <a href="mailto:support@tearschannel.online" className="text-amber-400 hover:underline">support@tearschannel.online</a></span>
+          </div>
+        </div>
+      </div>
+
+      {/* Super Bowl 2028 Official Coverage — Live Ad Space Bidding Showcase */}
+      <div className="p-6 sm:p-7 rounded-2xl bg-gradient-to-br from-slate-950 via-[#1b160c] to-slate-950 border border-amber-500/40 shadow-xl space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5 max-w-2xl">
+            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-amber-400 font-semibold">
+              <Trophy className="w-4 h-4 shrink-0" />
+              <span>T.E.A.R.S. Channel Official Super Bowl 2028 Coverage · Live Ad Auction</span>
+            </div>
+            <h3 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+              Bid Now for Super Bowl 2028 Stream Splash &amp; Broadcast Ad Space
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Reserve prime commercial inventory for T.E.A.R.S. Channel&apos;s nationwide Super Bowl 2028 (LXII) coverage — including Stream Initialization Splash Takeovers, Halftime 60s Headline spots, and TEARSAFE Group-Watch QR placements.
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 shrink-0">
+            <div className="text-left sm:text-right">
+              <div className="text-[11px] uppercase tracking-wider text-slate-400">Live Committed Pool</div>
+              <div className="text-2xl font-black font-mono tabular-nums text-amber-400">
+                ${totalCommitted.toLocaleString()}
+              </div>
+              <div className="text-[11px] text-slate-400 font-mono tabular-nums">
+                {auction.slots.length} Packages · {totalBids} Active Bids
+              </div>
+            </div>
+
+            {onOpenSuperBowlBidding && (
+              <button
+                type="button"
+                onClick={onOpenSuperBowlBidding}
+                className="px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 shadow-lg cursor-pointer"
+              >
+                <Gavel className="w-4 h-4" />
+                <span>Enter Live Bid Floor</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-amber-500/20">
+          {auction.slots.slice(0, 3).map((slot) => (
+            <div
+              key={slot.id}
+              className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-col justify-between gap-2"
+            >
+              <div>
+                <div className="text-xs font-bold text-white leading-snug">{slot.title}</div>
+                <div className="text-[11px] text-slate-400 mt-0.5">{slot.format}</div>
+              </div>
+              <div className="flex items-baseline justify-between gap-2 pt-2 border-t border-slate-800/80">
+                <span className="text-[11px] text-slate-400 truncate">
+                  Leader: <strong className="text-slate-200">{slot.leadingBidder}</strong>
+                </span>
+                <span className="text-sm font-black font-mono tabular-nums text-amber-400 shrink-0">
+                  ${slot.currentBid.toLocaleString()}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Featured Official Commercial & Channel Splash Video Reels */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden flex flex-col">
+          <div className="aspect-video w-full bg-black">
+            <video
+              src={STEARSAFE_AD_VIDEO_URL}
+              controls
+              playsInline
+              preload="metadata"
+              className="w-full h-full object-contain bg-black"
+            />
+          </div>
+          <div className="p-5 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-amber-400 flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Official Commercial Spot · S.T.E.A.R.Safe</span>
+              </span>
+              <span className="font-mono tabular-nums text-slate-400">01:47 · HD MP4</span>
+            </div>
+            <h3 className="text-base font-bold text-white">
+              S.T.E.A.R.Safe — The Standard of Transaction Certainty
+            </h3>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Dual-beneficiary biometric verification, ATM &amp; merchant liability protection, medical courier chain-of-custody, and global fleet synchronization powered by <span className="text-cyan-300 font-mono">stearsafe.com</span>.
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden flex flex-col">
+          <div className="aspect-video w-full bg-white">
+            <video
+              src={TEARS_SPLASH_VIDEO_URL}
+              controls
+              playsInline
+              preload="metadata"
+              className="w-full h-full object-contain bg-white"
+            />
+          </div>
+          <div className="p-5 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-cyan-300 flex items-center gap-1.5">
+                <Film className="w-3.5 h-3.5" />
+                <span>Official Network Splash &amp; Station ID</span>
+              </span>
+              <span className="font-mono tabular-nums text-slate-400">00:10 · HD MP4</span>
+            </div>
+            <h3 className="text-base font-bold text-white">
+              T.E.A.R.S. Channel — Welcome to the Experience
+            </h3>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Startup broadcast opener and linear station bumper airing across Roku TV, web PWA, and mobile apps at <span className="text-amber-300 font-mono">tearschannel.online</span>.
+            </p>
           </div>
         </div>
       </div>

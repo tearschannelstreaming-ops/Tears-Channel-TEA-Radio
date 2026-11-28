@@ -45,6 +45,7 @@ export const CreatorCompensationStudio: React.FC<CreatorCompensationStudioProps>
   // RPM Calculator slider
   const [calcViews, setCalcViews] = useState<number>(50000);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [confirmPurgeVault, setConfirmPurgeVault] = useState(false);
 
   // Cybersecurity Insurance state
   const [selectedInsurancePlan, setSelectedInsurancePlan] = useState<'media-shield' | 'cybersure-vault' | 'broker-eo'>('cybersure-vault');
@@ -1313,17 +1314,36 @@ export const CreatorCompensationStudio: React.FC<CreatorCompensationStudioProps>
                   <Download className="w-3.5 h-3.5" />
                   <span>Export Vault Keyfile</span>
                 </button>
-                <button
-                  onClick={() => {
-                    if (window.confirm('Are you sure you want to purge your local vault? This will erase local creator keys and mock balances.')) {
-                      purgeLocalVault();
-                    }
-                  }}
-                  className="px-3 py-1.5 bg-red-950/60 hover:bg-red-900 text-red-300 border border-red-500/30 rounded-lg text-xs font-mono flex items-center gap-1 transition-colors"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Purge Vault</span>
-                </button>
+                {confirmPurgeVault ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        purgeLocalVault();
+                        setConfirmPurgeVault(false);
+                      }}
+                      className="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-mono font-bold transition-colors"
+                    >
+                      Confirm Purge
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmPurgeVault(false)}
+                      className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-mono transition-colors"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmPurgeVault(true)}
+                    className="px-3.5 py-1.5 bg-red-950/60 hover:bg-red-900 text-red-300 border border-red-500/30 rounded-lg text-xs font-mono flex items-center gap-1 transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Purge Vault</span>
+                  </button>
+                )}
               </div>
             </div>
 

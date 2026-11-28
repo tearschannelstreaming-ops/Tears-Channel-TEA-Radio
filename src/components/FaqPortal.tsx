@@ -74,11 +74,10 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'apple-app-store',
     category: 'channel',
-    question: 'Is there an official T.E.A.R.S. app on the Apple App Store?',
-    answer: 'Yes! The official T.E.A.R.S. Channel application is available on Apple iOS and iPadOS under App Store ID 6762139785 (Sovereign Target Bundle: com.tearschannel.app). It features live stream broadcasting, on-demand video playback, and push notifications for network specials.',
-    actionText: 'View on Apple App Store',
-    actionUrl: 'https://apps.apple.com/app/id6762139785',
-    isExternalAction: true
+    question: 'How do I install the T.E.A.R.S. Channel app on my iPhone, iPad, or Android device?',
+    answer: 'You can install T.E.A.R.S. Channel directly from tearschannel.online as a zero-fee Progressive Web App (PWA) on any iPhone, iPad, or Android device—or scan a QR code in the Developer Hub. Independent native store builds are published under T.E.A.R.S. Channel\'s sovereign bundle ID (com.tearschannel.app).',
+    actionText: 'Open QR Codes & Install Hub',
+    actionUrl: '#developer'
   },
   {
     id: 'vod-library',
@@ -143,7 +142,7 @@ const FAQ_ITEMS: FaqItem[] = [
     id: 'clean-room-non-infringement',
     category: 'community',
     question: 'How does T.E.A.R.S. Channel ensure zero infringement on third-party systems?',
-    answer: 'T.E.A.R.S. Channel is developed with strict clean-room engineering discipline. All media orchestration pipelines, DSP audio ducking algorithms, and geospatial real estate synchronization logic are 100% original intellectual property of S.T.E.A.R.Safe Technologies Inc. References to multi-device stores (Roku, Apple App Store ID: 6762139785, Fire TV) are strictly for nominative fair-use deployment specifications.',
+    answer: 'T.E.A.R.S. Channel is developed with strict clean-room engineering discipline. All media orchestration pipelines, DSP audio ducking algorithms, and geospatial real estate synchronization logic are 100% original intellectual property of S.T.E.A.R.Safe Technologies Inc. References to multi-device stores (Roku, Apple App Store, Google Play, Fire TV) are strictly for nominative fair-use deployment specifications.',
     actionText: 'View Patent & IP Portal',
     actionUrl: '#patent'
   },

@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { X, Play, Moon, Users, Phone, Trash2, CheckCircle2, Shield, Info, ChevronRight, Copy, Check, Sliders, Youtube, Instagram, Linkedin, Facebook, Heart, Download } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Play, Moon, Users, Phone, Trash2, CheckCircle2, ChevronRight, Copy, Check, Sliders, Youtube, Instagram, Linkedin, Facebook, Heart, Download, Radio } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 import { CHANNEL_CONFIG } from '../data/mockData';
+import { useBroadcastStreamUrl, isValidStreamUrl } from '../utils/streamConfig';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -9,6 +10,10 @@ interface SettingsModalProps {
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
+  const { streamUrl, updateStreamUrl } = useBroadcastStreamUrl();
+  const [draftStreamUrl, setDraftStreamUrl] = useState(streamUrl);
+  const [streamSaved, setStreamSaved] = useState(false);
+  const [streamError, setStreamError] = useState<string | null>(null);
   const [autoPlay, setAutoPlay] = useState(!CHANNEL_CONFIG.disable_mobile_live_autoplay);
   const [darkMode, setDarkMode] = useState(true);
   const [showAbout, setShowAbout] = useState(false);
@@ -17,7 +22,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const [cacheCleared, setCacheCleared] = useState(false);
   const [copiedConfig, setCopiedConfig] = useState(false);
 
+  useEffect(() => {
+    setDraftStreamUrl(streamUrl);
+  }, [streamUrl]);
+
   if (!isOpen) return null;
+
+  const handleSaveStream = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = draftStreamUrl.trim();
+    if (cleaned && !isValidStreamUrl(cleaned)) {
+      setStreamError('Enter a valid https:// HLS (.m3u8) URL, or leave blank for standby.');
+      return;
+    }
+    setStreamError(null);
+    updateStreamUrl(cleaned);
+    setStreamSaved(true);
+    setTimeout(() => setStreamSaved(false), 2500);
+  };
 
   const handleClearCache = () => {
     localStorage.clear();
@@ -47,7 +69,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             </div>
             <div>
               <h2 className="text-xl font-bold text-white tracking-tight">{CHANNEL_CONFIG.app_name} Settings</h2>
-              <div className="text-[11px] text-slate-400 font-mono">App Store ID: 6762139785 · Sovereign Bundle: com.tearschannel.app</div>
+              <div className="text-[11px] text-slate-400 font-mono">Sovereign Bundle: com.tearschannel.app · tearschannel.online</div>
             </div>
           </div>
           <button
@@ -66,6 +88,51 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           </span>
 
           <div className="bg-slate-950/60 rounded-2xl border border-slate-800 divide-y divide-slate-850 overflow-hidden">
+
+            {/* Sovereign Live Stream Source (.m3u8) */}
+            <form onSubmit={handleSaveStream} className="p-4 space-y-2.5 bg-slate-900/50">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <Radio className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <div>
+                    <label htmlFor="settings-hls-url" className="text-sm font-medium text-white block">
+                      Independent Live Stream (.m3u8)
+                    </label>
+                    <span className="text-[11px] text-slate-400">
+                      Cloudflare Stream, Mux, Livepeer, Vimeo Live, or custom HLS URL
+                    </span>
+                  </div>
+                </div>
+                {streamSaved && (
+                  <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1 shrink-0">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Saved
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  id="settings-hls-url"
+                  type="url"
+                  value={draftStreamUrl}
+                  onChange={(e) => {
+                    setDraftStreamUrl(e.target.value);
+                    if (streamError) setStreamError(null);
+                  }}
+                  placeholder="https://your-host.com/live/master.m3u8"
+                  className="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-mono text-cyan-300 placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                />
+                <button
+                  type="submit"
+                  className="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs shrink-0 transition-colors"
+                >
+                  Save
+                </button>
+              </div>
+              {streamError && (
+                <div className="text-[11px] font-mono text-red-400">{streamError}</div>
+              )}
+            </form>
             
             {/* Auto Play */}
             <div className="p-4 flex items-center justify-between">
@@ -171,7 +238,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                     Headquarters: Detroit, Michigan · S.T.E.A.R.Safe Technologies Inc.
                   </div>
                   <div className="text-slate-400">
-                    Official App: <a href="https://apps.apple.com/app/id6762139785" target="_blank" rel="noreferrer" className="text-amber-300 hover:underline">Apple App Store (ID: 6762139785)</a>
+                    Official Web App: <a href="https://tearschannel.online" target="_blank" rel="noreferrer" className="text-amber-300 hover:underline">tearschannel.online (com.tearschannel.app)</a>
                   </div>
                   <div className="pt-2">
                     <span className="text-slate-400 block mb-1.5">Social Channels:</span>

@@ -1,18 +1,54 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Menu, MoreVertical, HelpCircle, UploadCloud, Play, Film, Music, Tv, 
   Video, DollarSign, Calendar, BarChart3, Settings, Layout, Bell, 
   Trash2, CheckCircle2, Copy, Check, ExternalLink, RefreshCw, X, 
   ChevronDown, ChevronRight, Sparkles, Shield, Plus, Eye, Radio, 
   Search, ArrowUpRight, FolderOpen, AlertCircle, Share2, Smartphone, 
-  CheckSquare, ArrowRight, Layers, Award, Compass, ShieldCheck
+  CheckSquare, ArrowRight, Layers, Award, Compass, ShieldCheck,
+  LayoutDashboard, Code2, FileSpreadsheet, CalendarClock, Globe, Download, MousePointerClick, Trophy
 } from 'lucide-react';
 import { ChannelId } from '../types';
+import { StudioBroadcastDashboard } from './StudioBroadcastDashboard';
+import { CatalogCsvManager } from './CatalogCsvManager';
+import { PlaylistScheduler } from './PlaylistScheduler';
+import { PublicDomainImporter } from './PublicDomainImporter';
+import { ExternalFeedIngest } from './ExternalFeedIngest';
+import { M3u8PreviewPlayer } from './M3u8PreviewPlayer';
+import { PlaylistEngagementCharts } from './PlaylistEngagementCharts';
+import { StudioRevenueCalculator } from './StudioRevenueCalculator';
+import { CsvScheduleBulkImporter } from './CsvScheduleBulkImporter';
+import { RightsComplianceAuditor } from './RightsComplianceAuditor';
+import { DailyRevenueTrendCharts } from './DailyRevenueTrendCharts';
+import { ChannelAnalyticsOverview } from './ChannelAnalyticsOverview';
+import { ScheduleExportModal } from './ScheduleExportModal';
+import { AdPerformanceTracker } from './AdPerformanceTracker';
+import { AdSplashConfigPanel } from './AdSplashConfigPanel';
+import { SuperBowlAdAnalytics } from './SuperBowlAdAnalytics';
+import {
+  ActiveBidToast,
+  SuperBowlBidAlertCenter,
+  SuperBowlBidToastStack,
+  triggerSimulatedSuperBowl2028Bid,
+} from './SuperBowlBidToastSystem';
+import {
+  playBidAlertChime,
+  subscribeToSuperBowl2028Bids,
+} from '../utils/adSplashConfig';
+import { getSavedStreamUrl } from '../utils/streamConfig';
+import { STEARSAFE_AD_VIDEO_URL, TEARS_SPLASH_VIDEO_URL } from '../utils/brandMedia';
 
 export interface StudioMediaAsset {
   id: string;
   title: string;
-  source: 'Direct Upload' | 'YouTube Ingest' | 'Vimeo Pro' | 'Dropbox Cloud' | 'RTMP Live';
+  source:
+    | 'Direct Upload'
+    | 'YouTube Ingest'
+    | 'Vimeo Pro'
+    | 'Dropbox Cloud'
+    | 'RTMP Live'
+    | 'Internet Archive (Public Domain)'
+    | 'External M3U8 Feed';
   sourceUrl?: string;
   category: 'Entertainment' | 'Real Estate' | 'Radio & Music' | 'Commercial' | 'Safety Dispatch';
   channelId: ChannelId;
@@ -23,7 +59,11 @@ export interface StudioMediaAsset {
   views: number;
   status: 'Published' | 'Encoding' | 'Draft';
   mlsTagged?: boolean;
+  rightsStatus?: 'original' | 'public-domain' | 'licensed' | 'public-youtube';
+  licenseLabel?: string;
 }
+
+const STUDIO_LIBRARY_STORAGE_KEY = 'tears_studio_media_library_v1';
 
 const INITIAL_MEDIA_LIBRARY: StudioMediaAsset[] = [
   {
@@ -105,7 +145,41 @@ const INITIAL_MEDIA_LIBRARY: StudioMediaAsset[] = [
     fileSize: '65 MB',
     uploadDate: '2026-10-18',
     views: 4500,
-    status: 'Published'
+    status: 'Published',
+    rightsStatus: 'original',
+    licenseLabel: 'T.E.A.R.S. Original'
+  },
+  {
+    id: 'pd-archive-his_girl_friday',
+    title: 'His Girl Friday (1940) — Classic Public Domain Feature',
+    source: 'Internet Archive (Public Domain)',
+    sourceUrl: 'https://archive.org/download/his_girl_friday/his_girl_friday_512kb.mp4',
+    category: 'Entertainment',
+    channelId: 'tears-prime',
+    duration: '1:31:55',
+    resolution: 'MP4 Stream',
+    fileSize: 'Archive CDN',
+    uploadDate: '2026-11-27',
+    views: 1240,
+    status: 'Published',
+    rightsStatus: 'public-domain',
+    licenseLabel: 'Public Domain (Copyright Not Renewed)'
+  },
+  {
+    id: 'pd-archive-superman_1941',
+    title: 'Classic Animation: Superman — The Mad Scientist (1941)',
+    source: 'Internet Archive (Public Domain)',
+    sourceUrl: 'https://archive.org/download/superman_1941/superman_1941_512kb.mp4',
+    category: 'Entertainment',
+    channelId: 'tears-prime',
+    duration: '10:25',
+    resolution: 'MP4 Stream',
+    fileSize: 'Archive CDN',
+    uploadDate: '2026-11-27',
+    views: 980,
+    status: 'Published',
+    rightsStatus: 'public-domain',
+    licenseLabel: 'Public Domain Mark 1.0'
   }
 ];
 
@@ -138,19 +212,104 @@ const INITIAL_TRASH_ITEMS: StudioMediaAsset[] = [
   }
 ];
 
+const OFFICIAL_BRAND_VIDEOS: StudioMediaAsset[] = [
+  {
+    id: 'ad-spot-stearsafe-30',
+    title: 'S.T.E.A.R.Safe Official Commercial — Transaction Certainty (stearsafe.com)',
+    source: 'Direct Upload',
+    sourceUrl: STEARSAFE_AD_VIDEO_URL,
+    category: 'Commercial',
+    channelId: 'business-spotlight',
+    duration: '01:47',
+    resolution: '1080p HD',
+    fileSize: 'MP4 Master',
+    uploadDate: '2026-11-27',
+    views: 4820,
+    status: 'Published',
+    rightsStatus: 'original',
+    licenseLabel: 'S.T.E.A.R.Safe Official Ad',
+  },
+  {
+    id: 'ad-spot-station-id-15',
+    title: 'T.E.A.R.S. Channel Official Startup Splash & Station ID (tearschannel.online)',
+    source: 'Direct Upload',
+    sourceUrl: TEARS_SPLASH_VIDEO_URL,
+    category: 'Commercial',
+    channelId: 'tears-prime',
+    duration: '00:10',
+    resolution: '1080p HD',
+    fileSize: 'MP4 Master',
+    uploadDate: '2026-11-27',
+    views: 9410,
+    status: 'Published',
+    rightsStatus: 'original',
+    licenseLabel: 'T.E.A.R.S. Channel Splash',
+  },
+];
+
 interface TearsStudioCMSProps {
   onSelectTab: (tab: string) => void;
+  initialSection?: 'dashboard' | 'ad-splash';
+  initialAdSplashTab?: 'splash' | 'superbowl-2028';
 }
 
-export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) => {
-  // Navigation & Drawer state (mimics Image 1)
+export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({
+  onSelectTab,
+  initialSection,
+  initialAdSplashTab,
+}) => {
+  // Navigation & Drawer state (mimics OTT CMS Dashboard with T.E.A.R.S. Channel as Developer)
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [activeMenuSection, setActiveMenuSection] = useState<string>('library');
+  const [activeMenuSection, setActiveMenuSection] = useState<
+    | 'dashboard'
+    | 'scheduler'
+    | 'bulk-csv-import'
+    | 'external-feeds'
+    | 'compliance-auditor'
+    | 'revenue'
+    | 'ad-tracker'
+    | 'ad-splash'
+    | 'ad-analytics'
+    | 'public-domain'
+    | 'library'
+    | 'embed'
+    | 'catalog'
+    | 'analytics'
+  >(initialSection || 'dashboard');
+
+  useEffect(() => {
+    if (initialSection) {
+      setActiveMenuSection(initialSection);
+    }
+  }, [initialSection]);
   
-  // Library & View state (mimics Image 2)
+  // Library & View state (persisted so imported Public Domain titles remain available)
   const [currentView, setCurrentView] = useState<'library' | 'trash'>('library');
-  const [mediaList, setMediaList] = useState<StudioMediaAsset[]>(INITIAL_MEDIA_LIBRARY);
+  const [mediaList, setMediaList] = useState<StudioMediaAsset[]>(() => {
+    try {
+      const saved = localStorage.getItem(STUDIO_LIBRARY_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as StudioMediaAsset[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const existingIds = new Set(parsed.map((item) => item.id));
+          const missingBrand = OFFICIAL_BRAND_VIDEOS.filter((b) => !existingIds.has(b.id));
+          return [...missingBrand, ...parsed];
+        }
+      }
+    } catch {
+      // ignore storage read errors
+    }
+    return [...OFFICIAL_BRAND_VIDEOS, ...INITIAL_MEDIA_LIBRARY];
+  });
   const [trashList, setTrashList] = useState<StudioMediaAsset[]>(INITIAL_TRASH_ITEMS);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STUDIO_LIBRARY_STORAGE_KEY, JSON.stringify(mediaList));
+    } catch {
+      // ignore quota errors
+    }
+  }, [mediaList]);
   
   // Ingest modals & inputs
   const [activeIngestModal, setActiveIngestModal] = useState<'upload' | 'youtube' | 'vimeo' | 'dropbox' | null>(null);
@@ -164,7 +323,74 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
   const [selectedAsset, setSelectedAsset] = useState<StudioMediaAsset | null>(null);
   const [showMoreActions, setShowMoreActions] = useState(false);
   const [showTutorialModal, setShowTutorialModal] = useState(false);
+  const [showScheduleExportModal, setShowScheduleExportModal] = useState(false);
   const [filterQuery, setFilterQuery] = useState('');
+
+  // Real-Time Super Bowl 2028 Admin Bid Toast Notification System
+  const [activeBidToasts, setActiveBidToasts] = useState<ActiveBidToast[]>([]);
+  const [bidAlertHistory, setBidAlertHistory] = useState<ActiveBidToast[]>([]);
+  const [showBidAlertCenter, setShowBidAlertCenter] = useState(false);
+  const [bidToastsEnabled, setBidToastsEnabled] = useState(true);
+  const [bidSoundEnabled, setBidSoundEnabled] = useState(true);
+  const [adSplashTargetTab, setAdSplashTargetTab] = useState<'splash' | 'superbowl-2028'>(
+    initialAdSplashTab || 'splash'
+  );
+
+  useEffect(() => {
+    if (initialAdSplashTab) {
+      setAdSplashTargetTab(initialAdSplashTab);
+    }
+  }, [initialAdSplashTab]);
+
+  const bidToastsEnabledRef = React.useRef(bidToastsEnabled);
+  const bidSoundEnabledRef = React.useRef(bidSoundEnabled);
+
+  useEffect(() => {
+    bidToastsEnabledRef.current = bidToastsEnabled;
+  }, [bidToastsEnabled]);
+
+  useEffect(() => {
+    bidSoundEnabledRef.current = bidSoundEnabled;
+  }, [bidSoundEnabled]);
+
+  useEffect(() => {
+    return subscribeToSuperBowl2028Bids((payload) => {
+      const alertEntry: ActiveBidToast = {
+        id: `toast-${payload.bid.id}`,
+        payload,
+        receivedAt: new Date().toISOString(),
+        read: false,
+      };
+      setBidAlertHistory((prev) => [alertEntry, ...prev].slice(0, 30));
+      if (bidToastsEnabledRef.current) {
+        setActiveBidToasts((prev) => [alertEntry, ...prev].slice(0, 4));
+      }
+      if (bidSoundEnabledRef.current) {
+        playBidAlertChime();
+      }
+    });
+  }, []);
+
+  const unreadBidAlertCount = bidAlertHistory.filter((a) => !a.read).length;
+
+  const handleDismissBidToast = (id: string) => {
+    setActiveBidToasts((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  const handleOpenSuperBowlAuctionFromAlert = (toastId?: string) => {
+    if (toastId) {
+      setActiveBidToasts((prev) => prev.filter((t) => t.id !== toastId));
+      setBidAlertHistory((prev) =>
+        prev.map((a) => (a.id === toastId ? { ...a, read: true } : a))
+      );
+    } else {
+      setBidAlertHistory((prev) => prev.map((a) => ({ ...a, read: true })));
+    }
+    setAdSplashTargetTab('superbowl-2028');
+    setActiveMenuSection('ad-splash');
+    setShowBidAlertCenter(false);
+    setShowMoreActions(false);
+  };
 
   // Show temporary toast notification
   const notify = (msg: string) => {
@@ -319,9 +545,20 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
   return (
     <div className="relative min-h-[85vh] bg-[#070c16] rounded-3xl border border-slate-800 shadow-2xl overflow-hidden flex flex-col font-sans">
       
-      {/* Toast Notification */}
+      {/* Real-Time Super Bowl 2028 Admin Bid Toast Stack */}
+      <SuperBowlBidToastStack
+        toasts={activeBidToasts}
+        onDismiss={handleDismissBidToast}
+        onInspectAuction={(toastId) => handleOpenSuperBowlAuctionFromAlert(toastId)}
+      />
+
+      {/* General Studio Toast Notification */}
       {successNotification && (
-        <div className="fixed top-20 right-6 z-50 bg-emerald-950/95 border border-emerald-500/50 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+        <div
+          className={`fixed right-6 z-50 bg-emerald-950/95 border border-emerald-500/50 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-4 duration-300 ${
+            activeBidToasts.length > 0 ? 'bottom-6' : 'top-20'
+          }`}
+        >
           <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
           <span className="text-xs font-medium">{successNotification}</span>
         </div>
@@ -342,17 +579,50 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
           </button>
 
           <div className="px-3 py-1 rounded-lg bg-slate-800/80 border border-slate-700/80 text-white font-black text-sm tracking-wider uppercase font-mono shadow-inner">
-            T.E.A.R.S.
+            T.E.A.R.S. CMS
           </div>
 
           <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-400 font-mono">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>OmniStream Studio CMS</span>
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span>Developer: T.E.A.R.S. Channel</span>
           </div>
         </div>
 
-        {/* Center / Right: Help button, Three dots, Circular Medallion */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        {/* Center / Right: Export 24h Schedule, Help button, Quick Actions Dropdown, Circular Medallion */}
+        <div className="flex items-center gap-2 sm:gap-3 relative">
+          <button
+            type="button"
+            onClick={() => setShowScheduleExportModal(true)}
+            className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            title="Export 24-Hour Schedule as JSON or PDF (with TEARSAFE Group-Watch QR)"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Export 24h Schedule</span>
+            <span className="sm:hidden">Export</span>
+          </button>
+
+          <SuperBowlBidAlertCenter
+            history={bidAlertHistory}
+            unreadCount={unreadBidAlertCount}
+            isOpen={showBidAlertCenter}
+            toastsEnabled={bidToastsEnabled}
+            soundEnabled={bidSoundEnabled}
+            onToggleOpen={() => {
+              setShowBidAlertCenter((prev) => !prev);
+              setShowMoreActions(false);
+            }}
+            onToggleToastsEnabled={() => setBidToastsEnabled((prev) => !prev)}
+            onToggleSoundEnabled={() => setBidSoundEnabled((prev) => !prev)}
+            onMarkAllRead={() =>
+              setBidAlertHistory((prev) => prev.map((a) => ({ ...a, read: true })))
+            }
+            onInspectAuction={() => handleOpenSuperBowlAuctionFromAlert()}
+            onSimulateBid={() => {
+              const res = triggerSimulatedSuperBowl2028Bid();
+              if (!res.ok && res.error) notify(res.error);
+            }}
+          />
+
           <button
             onClick={() => setShowTutorialModal(true)}
             className="w-8 h-8 rounded-full bg-[#1b5fa8] hover:bg-[#2572c6] text-white flex items-center justify-center transition-all shadow-md"
@@ -363,11 +633,145 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
 
           <button
             onClick={() => setShowMoreActions(!showMoreActions)}
-            className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors relative"
-            title="Options & Channels"
+            className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
+            title="Developer Quick Actions"
+            aria-label="More options"
           >
             <MoreVertical className="w-5 h-5" />
           </button>
+
+          {showMoreActions && (
+            <div className="absolute right-0 top-12 z-50 w-60 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl p-1.5 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowScheduleExportModal(true);
+                  setShowMoreActions(false);
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-amber-300 hover:bg-slate-800 flex items-center gap-2 font-medium"
+              >
+                <Download className="w-3.5 h-3.5 text-amber-400" />
+                <span>Export 24h Schedule (JSON / PDF)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const saved = getSavedStreamUrl();
+                  if (saved) {
+                    navigator.clipboard?.writeText(saved);
+                    notify('Copied your independent T.E.A.R.S. Master HLS URL.');
+                  } else {
+                    setActiveMenuSection('dashboard');
+                    notify('Add your independent .m3u8 stream URL in the Broadcast Monitor first.');
+                  }
+                  setShowMoreActions(false);
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+              >
+                <Copy className="w-3.5 h-3.5 text-amber-400" />
+                <span>Copy Master .m3u8 URL</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveMenuSection('embed');
+                  setShowMoreActions(false);
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+              >
+                <Code2 className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Open Responsive Embed Code</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveMenuSection('bulk-csv-import');
+                  setShowMoreActions(false);
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Bulk CSV Schedule Import</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveMenuSection('external-feeds');
+                  setShowMoreActions(false);
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+              >
+                <Radio className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Ingest External Feed (.m3u8)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveMenuSection('compliance-auditor');
+                  setShowMoreActions(false);
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Rights &amp; Compliance Auditor</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveMenuSection('revenue');
+                  setShowMoreActions(false);
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+              >
+                <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Daily Revenue Calculator</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveMenuSection('ad-tracker');
+                  setShowMoreActions(false);
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+              >
+                <MousePointerClick className="w-3.5 h-3.5 text-amber-400" />
+                <span>Ad Performance Tracker</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveMenuSection('ad-splash');
+                  setShowMoreActions(false);
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+              >
+                <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                <span>Ad Splash &amp; Super Bowl 2028 Bids</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveMenuSection('ad-analytics');
+                  setShowMoreActions(false);
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+              >
+                <BarChart3 className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Ad Analytics (Super Bowl 2028)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectTab('developer');
+                  setShowMoreActions(false);
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+              >
+                <Smartphone className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Apps &amp; Mobile QR Codes</span>
+              </button>
+            </div>
+          )}
 
           {/* Official Circle Medallion Logo */}
           <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-slate-400 shadow-md flex items-center justify-center bg-slate-900 shrink-0">
@@ -408,7 +812,151 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
               </button>
             </div>
 
-            {/* Menu Items (matching Image 1 exactly) */}
+            {/* Dashboard Home (mimics OTT CMS Dashboard with T.E.A.R.S. Channel as Developer) */}
+            <button
+              onClick={() => { setActiveMenuSection('dashboard'); setIsDrawerOpen(false); }}
+              className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
+                activeMenuSection === 'dashboard'
+                  ? 'bg-[#1b5fa8] shadow-md text-amber-300 font-bold'
+                  : 'hover:bg-[#165094]'
+              }`}
+            >
+              <LayoutDashboard className="w-5 h-5 text-amber-300 shrink-0" />
+              <span>Dashboard</span>
+            </button>
+
+            <button
+              onClick={() => { setActiveMenuSection('scheduler'); setIsDrawerOpen(false); }}
+              className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
+                activeMenuSection === 'scheduler'
+                  ? 'bg-[#1b5fa8] shadow-md text-amber-300 font-bold'
+                  : 'hover:bg-[#165094]'
+              }`}
+            >
+              <CalendarClock className="w-5 h-5 text-amber-300 shrink-0" />
+              <span>Playlist Scheduler (24h)</span>
+            </button>
+
+            <button
+              onClick={() => { setActiveMenuSection('bulk-csv-import'); setIsDrawerOpen(false); }}
+              className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
+                activeMenuSection === 'bulk-csv-import'
+                  ? 'bg-[#1b5fa8] shadow-md text-amber-300 font-bold'
+                  : 'hover:bg-[#165094]'
+              }`}
+            >
+              <UploadCloud className="w-5 h-5 text-emerald-300 shrink-0" />
+              <span>Bulk CSV Schedule Import</span>
+            </button>
+
+            <button
+              onClick={() => { setActiveMenuSection('external-feeds'); setIsDrawerOpen(false); }}
+              className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
+                activeMenuSection === 'external-feeds'
+                  ? 'bg-[#1b5fa8] shadow-md text-amber-300 font-bold'
+                  : 'hover:bg-[#165094]'
+              }`}
+            >
+              <Radio className="w-5 h-5 text-cyan-300 shrink-0" />
+              <span>Ingest External Feed</span>
+            </button>
+
+            <button
+              onClick={() => { setActiveMenuSection('compliance-auditor'); setIsDrawerOpen(false); }}
+              className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
+                activeMenuSection === 'compliance-auditor'
+                  ? 'bg-[#1b5fa8] shadow-md text-amber-300 font-bold'
+                  : 'hover:bg-[#165094]'
+              }`}
+            >
+              <ShieldCheck className="w-5 h-5 text-emerald-300 shrink-0" />
+              <span>Rights &amp; Compliance Auditor</span>
+            </button>
+
+            <button
+              onClick={() => { setActiveMenuSection('revenue'); setIsDrawerOpen(false); }}
+              className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
+                activeMenuSection === 'revenue'
+                  ? 'bg-[#1b5fa8] shadow-md text-amber-300 font-bold'
+                  : 'hover:bg-[#165094]'
+              }`}
+            >
+              <DollarSign className="w-5 h-5 text-emerald-300 shrink-0" />
+              <span>Revenue Calculator</span>
+            </button>
+
+            <button
+              onClick={() => { setActiveMenuSection('ad-tracker'); setIsDrawerOpen(false); }}
+              className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
+                activeMenuSection === 'ad-tracker'
+                  ? 'bg-[#1b5fa8] shadow-md text-amber-300 font-bold'
+                  : 'hover:bg-[#165094]'
+              }`}
+            >
+              <MousePointerClick className="w-5 h-5 text-amber-300 shrink-0" />
+              <span>Ad Performance Tracker</span>
+            </button>
+
+            <button
+              onClick={() => { setActiveMenuSection('ad-splash'); setIsDrawerOpen(false); }}
+              className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
+                activeMenuSection === 'ad-splash'
+                  ? 'bg-[#1b5fa8] shadow-md text-amber-300 font-bold border border-amber-400/50'
+                  : 'hover:bg-[#165094] bg-amber-400/10 border border-amber-400/30 text-amber-200'
+              }`}
+            >
+              <Trophy className="w-5 h-5 text-amber-300 shrink-0" />
+              <span>Ad Splash &amp; SB 2028 Bids</span>
+            </button>
+
+            <button
+              onClick={() => { setActiveMenuSection('ad-analytics'); setIsDrawerOpen(false); }}
+              className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
+                activeMenuSection === 'ad-analytics'
+                  ? 'bg-[#1b5fa8] shadow-md text-amber-300 font-bold border border-emerald-400/40'
+                  : 'hover:bg-[#165094]'
+              }`}
+            >
+              <BarChart3 className="w-5 h-5 text-emerald-300 shrink-0" />
+              <span>Ad Analytics</span>
+            </button>
+
+            <button
+              onClick={() => { setActiveMenuSection('public-domain'); setIsDrawerOpen(false); }}
+              className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
+                activeMenuSection === 'public-domain'
+                  ? 'bg-[#1b5fa8] shadow-md text-amber-300 font-bold'
+                  : 'hover:bg-[#165094]'
+              }`}
+            >
+              <Globe className="w-5 h-5 text-emerald-300 shrink-0" />
+              <span>Public Domain Importer</span>
+            </button>
+
+            <button
+              onClick={() => { setActiveMenuSection('embed'); setIsDrawerOpen(false); }}
+              className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
+                activeMenuSection === 'embed'
+                  ? 'bg-[#1b5fa8] shadow-md text-amber-300 font-bold'
+                  : 'hover:bg-[#165094]'
+              }`}
+            >
+              <Code2 className="w-5 h-5 text-cyan-300 shrink-0" />
+              <span>Live Player &amp; Embed</span>
+            </button>
+
+            <button
+              onClick={() => { setActiveMenuSection('catalog'); setIsDrawerOpen(false); }}
+              className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
+                activeMenuSection === 'catalog'
+                  ? 'bg-[#1b5fa8] shadow-md text-amber-300 font-bold'
+                  : 'hover:bg-[#165094]'
+              }`}
+            >
+              <FileSpreadsheet className="w-5 h-5 text-emerald-300 shrink-0" />
+              <span>CSV Catalog &amp; Rights</span>
+            </button>
+
             <button
               onClick={() => { setShowTutorialModal(true); setIsDrawerOpen(false); }}
               className="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold hover:bg-[#165094] transition-colors text-left"
@@ -420,7 +968,7 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
             <button
               onClick={() => { setCurrentView('library'); setActiveMenuSection('library'); setIsDrawerOpen(false); }}
               className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
-                activeMenuSection === 'library' && currentView === 'library'
+                activeMenuSection === 'library'
                   ? 'bg-[#1b5fa8] shadow-md text-amber-300 font-bold'
                   : 'hover:bg-[#165094]'
               }`}
@@ -449,8 +997,12 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
             </button>
 
             <button
-              onClick={() => { onSelectTab('guide'); setIsDrawerOpen(false); }}
-              className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold hover:bg-[#165094] transition-colors text-left"
+              onClick={() => { setActiveMenuSection('scheduler'); setIsDrawerOpen(false); }}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
+                activeMenuSection === 'scheduler'
+                  ? 'bg-[#1b5fa8] shadow-md text-amber-300 font-bold'
+                  : 'hover:bg-[#165094]'
+              }`}
             >
               <div className="flex items-center gap-3.5">
                 <Film className="w-5 h-5 text-blue-200 shrink-0" />
@@ -531,7 +1083,11 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
 
             <button
               onClick={() => { setActiveMenuSection('analytics'); setIsDrawerOpen(false); }}
-              className="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold hover:bg-[#165094] transition-colors text-left"
+              className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
+                activeMenuSection === 'analytics'
+                  ? 'bg-[#1b5fa8] shadow-md text-amber-300 font-bold'
+                  : 'hover:bg-[#165094]'
+              }`}
             >
               <BarChart3 className="w-5 h-5 text-blue-200 shrink-0" />
               <span>Analytics</span>
@@ -557,11 +1113,21 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
             </button>
 
             <button
-              onClick={() => { notify('Notifications: All 4 channels operating normally.'); setIsDrawerOpen(false); }}
-              className="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold hover:bg-[#165094] transition-colors text-left"
+              onClick={() => {
+                setShowBidAlertCenter((prev) => !prev);
+                setIsDrawerOpen(false);
+              }}
+              className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold hover:bg-[#165094] transition-colors text-left"
             >
-              <Bell className="w-5 h-5 text-blue-200 shrink-0" />
-              <span>Notifications</span>
+              <div className="flex items-center gap-3.5">
+                <Bell className="w-5 h-5 text-amber-300 shrink-0" />
+                <span>Bid Alerts &amp; Notifications</span>
+              </div>
+              {unreadBidAlertCount > 0 && (
+                <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-amber-400 text-slate-950 font-mono font-black text-[10px] tabular-nums flex items-center justify-center">
+                  {unreadBidAlertCount}
+                </span>
+              )}
             </button>
 
           </div>
@@ -570,7 +1136,7 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
           <div className="p-3 bg-[#09294f] border-t border-[#194c87] flex items-center gap-3">
             <div className="w-10 h-10 rounded-full overflow-hidden border border-amber-400 shrink-0 bg-slate-900">
               <img
-                src="/app-media/screenshot_8.jpg"
+                src="/app-media/screen8.png"
                 alt="Founder Jeanell Land"
                 className="w-full h-full object-cover"
                 onError={(e) => {
@@ -579,8 +1145,8 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
               />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-bold text-white truncate">Jeanell Land</div>
-              <div className="text-[10px] text-blue-300 font-mono truncate">CEO &amp; Land Broker</div>
+              <div className="text-xs font-bold text-white truncate">T.E.A.R.S. Channel</div>
+              <div className="text-[10px] text-amber-300 font-mono truncate">Developer · Jeanell Land</div>
             </div>
           </div>
         </div>
@@ -594,10 +1160,162 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
         )}
 
         {/* ============================================================== */}
-        {/* MAIN STUDIO CONTENT AREA (Replicates Image 2 + Ingestion Suite) */}
+        {/* MAIN STUDIO CONTENT AREA (Dashboard / Live Embed / Analytics / Library) */}
         {/* ============================================================== */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
-          
+          {activeMenuSection === 'scheduler' ? (
+            <PlaylistScheduler
+              mediaList={mediaList}
+              onOpenPublicDomainImporter={() => setActiveMenuSection('public-domain')}
+              onOpenExternalFeedIngest={() => setActiveMenuSection('external-feeds')}
+              onOpenBulkCsvImport={() => setActiveMenuSection('bulk-csv-import')}
+              onNotify={notify}
+            />
+          ) : activeMenuSection === 'bulk-csv-import' ? (
+            <CsvScheduleBulkImporter
+              onImportToLibrary={(newAssets) => {
+                setMediaList((prev) => {
+                  const existingIds = new Set(prev.map((m) => m.id));
+                  const fresh = newAssets.filter((a) => !existingIds.has(a.id));
+                  return [...fresh, ...prev];
+                });
+              }}
+              onOpenScheduler={() => setActiveMenuSection('scheduler')}
+              onNotify={notify}
+            />
+          ) : activeMenuSection === 'external-feeds' ? (
+            <ExternalFeedIngest
+              onIngestToLibrary={(asset) => {
+                setMediaList((prev) => [asset, ...prev.filter((m) => m.id !== asset.id)]);
+              }}
+              onRemoveFromLibrary={(assetId) => {
+                setMediaList((prev) => prev.filter((m) => m.id !== assetId));
+              }}
+              onOpenScheduler={() => setActiveMenuSection('scheduler')}
+              onNotify={notify}
+            />
+          ) : activeMenuSection === 'compliance-auditor' ? (
+            <RightsComplianceAuditor
+              mediaList={mediaList}
+              onQuarantineAsset={(assetId) => {
+                setMediaList((prev) => {
+                  const target = prev.find((m) => m.id === assetId);
+                  if (target) {
+                    setTrashList((trash) => [target, ...trash.filter((t) => t.id !== target.id)]);
+                  }
+                  return prev.filter((m) => m.id !== assetId);
+                });
+              }}
+              onVerifyAssetLicense={(assetId, licenseLabel) => {
+                setMediaList((prev) =>
+                  prev.map((m) =>
+                    m.id === assetId
+                      ? { ...m, rightsStatus: 'licensed', licenseLabel }
+                      : m
+                  )
+                );
+                notify('Marked written broadcaster license verified and updated compliance score.');
+              }}
+              onOpenScheduler={() => setActiveMenuSection('scheduler')}
+              onOpenExternalFeedIngest={() => setActiveMenuSection('external-feeds')}
+              onNotify={notify}
+            />
+          ) : activeMenuSection === 'revenue' ? (
+            <StudioRevenueCalculator
+              onOpenScheduler={() => setActiveMenuSection('scheduler')}
+              onNotify={notify}
+            />
+          ) : activeMenuSection === 'ad-tracker' ? (
+            <AdPerformanceTracker
+              mediaList={mediaList}
+              onOpenScheduler={() => setActiveMenuSection('scheduler')}
+              onNotify={notify}
+            />
+          ) : activeMenuSection === 'ad-splash' ? (
+            <AdSplashConfigPanel
+              mediaList={mediaList}
+              initialTab={adSplashTargetTab}
+              onNotify={notify}
+            />
+          ) : activeMenuSection === 'ad-analytics' ? (
+            <SuperBowlAdAnalytics
+              onOpenSuperBowlAuction={() => handleOpenSuperBowlAuctionFromAlert()}
+              onNotify={notify}
+            />
+          ) : activeMenuSection === 'public-domain' ? (
+            <PublicDomainImporter
+              existingLibraryIds={new Set(mediaList.map((m) => m.id))}
+              onImportAsset={(asset) => {
+                setMediaList((prev) => {
+                  if (prev.some((m) => m.id === asset.id)) return prev;
+                  return [asset, ...prev];
+                });
+              }}
+              onOpenScheduler={() => setActiveMenuSection('scheduler')}
+              onNotify={notify}
+            />
+          ) : activeMenuSection === 'catalog' ? (
+            <CatalogCsvManager
+              onNotify={notify}
+              onSyncToLibrary={(syncedAssets) => {
+                setMediaList((prev) => {
+                  const existingIds = new Set(prev.map((m) => m.id));
+                  const fresh = syncedAssets.filter((a) => !existingIds.has(a.id));
+                  return [...fresh, ...prev];
+                });
+              }}
+            />
+          ) : activeMenuSection === 'analytics' ? (
+            <div className="space-y-8">
+              <ChannelAnalyticsOverview
+                onOpenAuditor={() => setActiveMenuSection('compliance-auditor')}
+                onOpenRevenueCalculator={() => setActiveMenuSection('revenue')}
+                onOpenScheduler={() => setActiveMenuSection('scheduler')}
+                onNotify={notify}
+              />
+              <DailyRevenueTrendCharts
+                onOpenRevenueCalculator={() => setActiveMenuSection('revenue')}
+                onOpenScheduler={() => setActiveMenuSection('scheduler')}
+              />
+              <PlaylistEngagementCharts
+                onOpenScheduler={() => setActiveMenuSection('scheduler')}
+              />
+            </div>
+          ) : activeMenuSection === 'dashboard' ? (
+            <div className="space-y-8">
+              <StudioBroadcastDashboard
+                mode="dashboard"
+                mediaList={mediaList}
+                onOpenUploadModal={() => setActiveIngestModal('upload')}
+                onOpenLibrary={() => {
+                  setCurrentView('library');
+                  setActiveMenuSection('library');
+                }}
+                onSelectTab={onSelectTab}
+                onNotify={notify}
+              />
+              <div className="p-5 sm:p-6 rounded-2xl bg-slate-900/60 border border-slate-800">
+                <DailyRevenueTrendCharts
+                  compact
+                  onOpenRevenueCalculator={() => setActiveMenuSection('revenue')}
+                  onOpenScheduler={() => setActiveMenuSection('scheduler')}
+                />
+              </div>
+            </div>
+          ) : activeMenuSection !== 'library' ? (
+            <StudioBroadcastDashboard
+              mode={activeMenuSection}
+              mediaList={mediaList}
+              onOpenUploadModal={() => setActiveIngestModal('upload')}
+              onOpenLibrary={() => {
+                setCurrentView('library');
+                setActiveMenuSection('library');
+              }}
+              onSelectTab={onSelectTab}
+              onNotify={notify}
+            />
+          ) : (
+            <>
           {/* Subheader (matching Image 2 text: "View all videos you have uploaded to your channel") */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
             <div>
@@ -609,7 +1327,14 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                onClick={() => setActiveMenuSection('external-feeds')}
+                className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-cyan-300 font-semibold text-xs rounded-xl transition-colors flex items-center gap-1.5"
+              >
+                <Radio className="w-4 h-4" />
+                <span>Ingest External Feed</span>
+              </button>
               <button
                 onClick={() => setActiveIngestModal('upload')}
                 className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 hover:scale-105"
@@ -937,6 +1662,8 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
               Unlike generic CMS platforms, the T.E.A.R.S. Engine features automated cross-transcoding to Roku SceneGraph, Apple tvOS HLS, synchronized T.E.A.R.adio audio dispatch, and dynamic real-time watermarking of Broker Jeanell Land&#39;s MLS Client Mobile App access code (<strong>AC8E6C053</strong>) into video property walks.
             </p>
           </div>
+            </>
+          )}
 
         </div>
 
@@ -1184,11 +1911,11 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
       {/* Inspect Asset Modal */}
       {selectedAsset && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0f172a] border border-slate-700 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-[#0f172a] border border-slate-700 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <Film className="w-5 h-5 text-amber-400" />
-                <h3 className="text-lg font-bold text-white">Asset Details &amp; Transcode</h3>
+                <h3 className="text-lg font-bold text-white">Asset Details &amp; Real-Time Stream Preview</h3>
               </div>
               <button
                 onClick={() => setSelectedAsset(null)}
@@ -1198,10 +1925,36 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
               </button>
             </div>
 
+            {selectedAsset.sourceUrl &&
+              (selectedAsset.source === 'External M3U8 Feed' ||
+                /\.m3u8(\?|$|#)/i.test(selectedAsset.sourceUrl) ? (
+                <M3u8PreviewPlayer
+                  streamUrl={selectedAsset.sourceUrl}
+                  title={selectedAsset.title}
+                  onScheduleClick={() => {
+                    setSelectedAsset(null);
+                    setActiveMenuSection('scheduler');
+                  }}
+                  scheduleButtonLabel="Verified — Schedule in 24h Lineup"
+                />
+              ) : /\.(mp4|webm)(\?|$|#)/i.test(selectedAsset.sourceUrl) ? (
+                <div className="rounded-xl overflow-hidden border border-slate-800 bg-black">
+                  <video
+                    src={selectedAsset.sourceUrl}
+                    controls
+                    playsInline
+                    className="w-full aspect-video object-contain bg-black"
+                  />
+                </div>
+              ) : null)}
+
             <div className="space-y-3 text-xs font-mono">
               <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
                 <div><span className="text-slate-500">Asset Title:</span> <strong className="text-white font-sans">{selectedAsset.title}</strong></div>
                 <div><span className="text-slate-500">Source:</span> <span className="text-amber-400">{selectedAsset.source}</span></div>
+                {selectedAsset.sourceUrl && (
+                  <div className="truncate"><span className="text-slate-500">Stream URL:</span> <span className="text-slate-300">{selectedAsset.sourceUrl}</span></div>
+                )}
                 <div><span className="text-slate-500">Channel Playout:</span> <span className="text-cyan-400 uppercase">{selectedAsset.channelId}</span></div>
                 <div><span className="text-slate-500">Specs:</span> {selectedAsset.resolution} · {selectedAsset.duration} · {selectedAsset.fileSize}</div>
                 <div><span className="text-slate-500">Roku Feed Status:</span> <span className="text-emerald-400 font-bold">Active in HLS Master Playlist</span></div>
@@ -1213,15 +1966,16 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
               </div>
             </div>
 
-            <div className="pt-2 flex items-center justify-between">
+            <div className="pt-2 flex items-center justify-between gap-2">
               <button
                 onClick={() => {
-                  notify(`Transcoding refreshed for "${selectedAsset.title}".`);
                   setSelectedAsset(null);
+                  setActiveMenuSection('scheduler');
                 }}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-medium"
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-medium flex items-center gap-1.5"
               >
-                Re-encode Stream
+                <CalendarClock className="w-3.5 h-3.5 text-amber-400" />
+                <span>Open 24h Scheduler</span>
               </button>
               <button
                 onClick={() => setSelectedAsset(null)}
@@ -1233,6 +1987,12 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({ onSelectTab }) =
           </div>
         </div>
       )}
+
+      <ScheduleExportModal
+        isOpen={showScheduleExportModal}
+        onClose={() => setShowScheduleExportModal(false)}
+        onNotify={notify}
+      />
 
     </div>
   );

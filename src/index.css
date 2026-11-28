@@ -39,3 +39,41 @@
 .animate-ticker:hover {
   animation-play-state: paused;
 }
+
+/* Branded Ad Splash Overlay Animations */
+@keyframes splashFadeZoom {
+  0% { opacity: 0; transform: scale(0.94); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes splashSlideReveal {
+  0% { opacity: 0; transform: translateY(28px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes splashBroadcastCurtain {
+  0% { opacity: 0.25; clip-path: inset(0 48% 0 48%); }
+  100% { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+
+@keyframes splashCinemaGold {
+  0% { opacity: 0; transform: scale(1.04); filter: brightness(1.18); }
+  100% { opacity: 1; transform: scale(1); filter: brightness(1); }
+}
+
+.splash-anim-fade-zoom {
+  animation: splashFadeZoom 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.splash-anim-slide-reveal {
+  animation: splashSlideReveal 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.splash-anim-broadcast-curtain {
+  animation: splashBroadcastCurtain 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.splash-anim-cinema-gold {
+  animation: splashCinemaGold 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { VOD_ITEMS } from '../data/mockData';
 import { VodItem } from '../types';
-import { CheckCircle2, AlertTriangle, Copy, Trash2, Edit3, Image as ImageIcon, Play, Sparkles } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, Trash2, Image as ImageIcon, Play, Sparkles, ShieldCheck } from 'lucide-react';
+import { UploadComplianceChecklist } from './UploadComplianceChecklist';
 
 interface MediaCorrectionCenterProps {
   onWatchVideo: (item: VodItem) => void;
@@ -12,6 +13,7 @@ export const MediaCorrectionCenter: React.FC<MediaCorrectionCenterProps> = ({ on
   const [selectedScreenshot, setSelectedScreenshot] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'corrected' | 'deduped'>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('All Categories');
+  const [auditTargetTitle, setAuditTargetTitle] = useState<string>('');
   const [toast, setToast] = useState<string | null>(null);
 
   const totalRawScanned = items.length + 3; // accounting for removed duplicates
@@ -82,6 +84,12 @@ export const MediaCorrectionCenter: React.FC<MediaCorrectionCenterProps> = ({ on
           <button onClick={() => setToast(null)} className="text-slate-400 hover:text-white">✕</button>
         </div>
       )}
+
+      {/* Pre-Publish Upload Compliance Checklist */}
+      <UploadComplianceChecklist
+        initialTitle={auditTargetTitle}
+        onNotify={showToast}
+      />
 
       {/* Filter Tabs */}
       <div className="space-y-3">
@@ -215,6 +223,19 @@ export const MediaCorrectionCenter: React.FC<MediaCorrectionCenterProps> = ({ on
                   <span>Preview Video</span>
                 </button>
 
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuditTargetTitle(item.title);
+                    showToast(`Loaded "${item.title}" into Upload Compliance Checklist.`);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="w-full px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Audit Compliance</span>
+                </button>
+
                 {item.wasDuplicate && (
                   <button
                     onClick={() => handleManualDeleteDuplicate(item.id, item.title)}
@@ -253,7 +274,7 @@ export const MediaCorrectionCenter: React.FC<MediaCorrectionCenterProps> = ({ on
               />
             </div>
             <div className="text-[11px] text-slate-400 text-center">
-              Screenshot captured from iPhone 17 Pro Max App Store listing (App ID: 6762139785).
+              Reference screenshot captured for T.E.A.R.S. Channel brand consistency audit.
             </div>
           </div>
         </div>

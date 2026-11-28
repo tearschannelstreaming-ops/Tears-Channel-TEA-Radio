@@ -636,19 +636,21 @@ export const TearSafeSocialHub: React.FC<TearSafeSocialHubProps> = ({
                 </div>
 
                 <div className="space-y-2">
-                  <button
+                  <a
+                    href="https://www.instagram.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     onClick={() => {
                       const caption = `🔴 T.E.A.R.S. Channel & T.E.A.R.S.afe Detroit Broadcast!\n\nWatch 24/7 commercial land parcel tours, independent Motown soul music on T.E.Radio, and sign the Family Reunite Act petition.\n\n📱 Link: ${window.location.href}\n\n#TEARSafe #TEARSChannel #JeanellLand #FamilyReuniteAct #DetroitMedia #CommercialRealEstate`;
                       navigator.clipboard?.writeText(caption);
                       setActionNotice('Instagram caption copied to clipboard! Opening Instagram...');
                       setTimeout(() => setActionNotice(null), 4000);
-                      window.open('https://www.instagram.com/', '_blank');
                     }}
                     className="w-full py-3.5 rounded-xl bg-gradient-to-r from-pink-600 via-rose-600 to-purple-600 hover:opacity-95 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg transition-transform active:scale-98"
                   >
                     <Copy className="w-4 h-4" />
                     <span>Copy IG Caption &amp; Open Instagram</span>
-                  </button>
+                  </a>
 
                   <button
                     onClick={() => {

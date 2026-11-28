@@ -58,10 +58,14 @@ export function useBroadcastChat(channelId: ChannelId) {
   const isGuest = !currentUser.verified || currentUser.role === 'guest';
 
   const wsRef = useRef<WebSocket | null>(null);
-  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isUnmountedRef = useRef(false);
+  const activeChannelRef = useRef<ChannelId>(channelId);
+  activeChannelRef.current = channelId;
 
   // Connect WebSocket
   const connect = useCallback(() => {
+    if (isUnmountedRef.current) return;
     if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
       return;
     }
@@ -73,18 +77,24 @@ export function useBroadcastChat(channelId: ChannelId) {
       wsRef.current = ws;
 
       ws.onopen = () => {
+        if (isUnmountedRef.current) {
+          ws.close();
+          return;
+        }
         setIsConnected(true);
         setErrorMessage(null);
         // Join active channel
         ws.send(JSON.stringify({
           type: 'join:channel',
-          channelId
+          channelId: activeChannelRef.current
         }));
       };
 
       ws.onmessage = (event) => {
+        if (isUnmountedRef.current) return;
         try {
           const data = JSON.parse(event.data);
+          const currentChannel = activeChannelRef.current;
 
           if (data.type === 'init' || data.type === 'channel:switched') {
             if (Array.isArray(data.messages)) {
@@ -96,7 +106,7 @@ export function useBroadcastChat(channelId: ChannelId) {
           }
 
           if (data.type === 'chat:message') {
-            if (data.channelId === channelId && data.message) {
+            if (data.channelId === currentChannel && data.message) {
               setMessages(prev => {
                 // Prevent duplicate messages
                 if (prev.some(m => m.id === data.message.id)) {
@@ -108,7 +118,7 @@ export function useBroadcastChat(channelId: ChannelId) {
           }
 
           if (data.type === 'chat:reaction') {
-            if (data.channelId === channelId) {
+            if (data.channelId === currentChannel) {
               const newReaction: FloatingReaction = {
                 id: `react-${Date.now()}-${Math.random()}`,
                 emoji: data.emoji || '❤️',
@@ -116,7 +126,9 @@ export function useBroadcastChat(channelId: ChannelId) {
               };
               setFloatingReactions(prev => [...prev.slice(-8), newReaction]);
               setTimeout(() => {
-                setFloatingReactions(prev => prev.filter(r => r.id !== newReaction.id));
+                if (!isUnmountedRef.current) {
+                  setFloatingReactions(prev => prev.filter(r => r.id !== newReaction.id));
+                }
               }, 2200);
             }
           }
@@ -129,7 +141,9 @@ export function useBroadcastChat(channelId: ChannelId) {
 
           if (data.type === 'error') {
             setErrorMessage(data.message || 'An error occurred.');
-            setTimeout(() => setErrorMessage(null), 4000);
+            setTimeout(() => {
+              if (!isUnmountedRef.current) setErrorMessage(null);
+            }, 4000);
           }
         } catch {
           // Ignore JSON errors
@@ -137,30 +151,44 @@ export function useBroadcastChat(channelId: ChannelId) {
       };
 
       ws.onclose = () => {
+        if (wsRef.current === ws) {
+          wsRef.current = null;
+        }
+        if (isUnmountedRef.current) return;
         setIsConnected(false);
-        wsRef.current = null;
         // Reconnect after 3 seconds
         reconnectTimeoutRef.current = setTimeout(connect, 3000);
       };
 
       ws.onerror = () => {
-        setIsConnected(false);
+        if (!isUnmountedRef.current) {
+          setIsConnected(false);
+        }
       };
 
     } catch {
-      setIsConnected(false);
-      reconnectTimeoutRef.current = setTimeout(connect, 4000);
+      if (!isUnmountedRef.current) {
+        setIsConnected(false);
+        reconnectTimeoutRef.current = setTimeout(connect, 4000);
+      }
     }
-  }, [channelId]);
+  }, []);
 
   // Initial connect & cleanup
   useEffect(() => {
+    isUnmountedRef.current = false;
     connect();
     return () => {
-      if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
+      isUnmountedRef.current = true;
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
+      }
       if (wsRef.current) {
-        wsRef.current.close();
+        const socket = wsRef.current;
         wsRef.current = null;
+        socket.onclose = null;
+        socket.close();
       }
     };
   }, [connect]);
@@ -177,7 +205,7 @@ export function useBroadcastChat(channelId: ChannelId) {
       fetch(`/api/chat/messages?channel=${encodeURIComponent(channelId)}`)
         .then(res => res.json())
         .then(data => {
-          if (data && Array.isArray(data.messages)) {
+          if (!isUnmountedRef.current && data && Array.isArray(data.messages)) {
             setMessages(data.messages);
           }
         })
