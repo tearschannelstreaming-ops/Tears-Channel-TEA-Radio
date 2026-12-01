@@ -24,6 +24,8 @@ import { TearSafeSocialHub } from './components/TearSafeSocialHub';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { OfflineFallbackPage } from './components/OfflineFallbackPage';
 import { ChannelSplashIntro } from './components/ChannelSplashIntro';
+import { RingAlertToastStack } from './components/RingAlertToastStack';
+import { useRingNotifications } from './hooks/useRingNotifications';
 import { loadAdSplashConfig } from './utils/adSplashConfig';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { ChannelId, VodItem } from './types';
@@ -36,7 +38,7 @@ export default function App() {
   const [activeVod, setActiveVod] = useState<VodItem | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [studioInitialSection, setStudioInitialSection] = useState<'dashboard' | 'ad-splash'>('dashboard');
+  const [studioInitialSection, setStudioInitialSection] = useState<'dashboard' | 'ad-splash' | 'stearsafe-ads' | 'ring-alerts'>('dashboard');
   const [studioInitialAdSplashTab, setStudioInitialAdSplashTab] = useState<'splash' | 'superbowl-2028'>('splash');
   const [showSplashIntro, setShowSplashIntro] = useState<boolean>(() => {
     try {
@@ -48,10 +50,23 @@ export default function App() {
     }
   });
   const isOnline = useOnlineStatus();
+  const ring = useRingNotifications();
 
   const handleOpenSuperBowlBidding = () => {
     setStudioInitialSection('ad-splash');
     setStudioInitialAdSplashTab('superbowl-2028');
+    setActiveTab('studio');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenStearSafeAds = () => {
+    setStudioInitialSection('stearsafe-ads');
+    setActiveTab('studio');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenRingHub = () => {
+    setStudioInitialSection('ring-alerts');
     setActiveTab('studio');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -91,6 +106,15 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#0b0f17] text-slate-100 flex flex-col font-sans">
       {showSplashIntro && <ChannelSplashIntro onComplete={handleFinishSplash} />}
+
+      {/* Global Real-Time Ring Camera Notification Popups */}
+      <RingAlertToastStack
+        toasts={ring.activeToasts}
+        onDismiss={ring.dismissToast}
+        onAcknowledge={ring.acknowledgeAlert}
+        onEscalate={ring.escalateAlert}
+        onOpenRingHub={handleOpenRingHub}
+      />
       
       {/* Top Bar with Official Medallion Logo, Navigation, Settings Gear & Primary Action */}
       <Header
@@ -254,7 +278,10 @@ export default function App() {
 
         {/* Tab: Advertise */}
         {activeTab === 'advertise' && (
-          <AdvertisePortal onOpenSuperBowlBidding={handleOpenSuperBowlBidding} />
+          <AdvertisePortal
+            onOpenSuperBowlBidding={handleOpenSuperBowlBidding}
+            onOpenStearSafeAds={handleOpenStearSafeAds}
+          />
         )}
 
         {/* Tab: FAQ & Knowledge Base */}
@@ -268,6 +295,7 @@ export default function App() {
             onSelectTab={setActiveTab}
             initialSection={studioInitialSection}
             initialAdSplashTab={studioInitialAdSplashTab}
+            ring={ring}
           />
         )}
 

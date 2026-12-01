@@ -30,6 +30,7 @@ import {
 } from '../utils/adSplashConfig';
 import { STEARSAFE_AD_VIDEO_URL, TEARS_SPLASH_VIDEO_URL } from '../utils/brandMedia';
 import { ChannelSplashIntro } from './ChannelSplashIntro';
+import { AdSplashOverlayPreview } from './AdSplashOverlayPreview';
 
 interface AdSplashConfigPanelProps {
   mediaList: StudioMediaAsset[];
@@ -66,7 +67,7 @@ const ANIMATION_PRESETS: Array<{
 
 function isPlayableVideoAsset(asset: StudioMediaAsset): boolean {
   const url = (asset.sourceUrl || '').trim();
-  return Boolean(url && /\.(mp4|webm|m3u8)(\?|$|#)/i.test(url));
+  return Boolean(url && (/^blob:/i.test(url) || /\.(mp4|webm|m3u8)(\?|$|#)/i.test(url)));
 }
 
 export const AdSplashConfigPanel: React.FC<AdSplashConfigPanelProps> = ({
@@ -604,64 +605,12 @@ export const AdSplashConfigPanel: React.FC<AdSplashConfigPanelProps> = ({
             </div>
           </div>
 
-          {/* RIGHT: Live Preview Card & Super Bowl 2028 Callout (5 cols) */}
+          {/* RIGHT: Interactive Live Broadcast Overlay Preview & Super Bowl 2028 Callout (5 cols) */}
           <div className="xl:col-span-5 space-y-5">
-            <div className="rounded-xl bg-slate-950 border border-slate-800 overflow-hidden">
-              <div className="px-4 py-3 border-b border-slate-800 bg-slate-900/60 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-white">Active Splash Sequence Preview</span>
-                <span className="text-[11px] font-mono text-amber-400 uppercase">
-                  {config.animationStyle}
-                </span>
-              </div>
-
-              <div className="aspect-video w-full bg-black relative">
-                <video
-                  key={config.primaryUrl}
-                  src={config.primaryUrl}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="w-full h-full object-contain bg-black"
-                />
-              </div>
-
-              <div className="p-4 space-y-3 text-xs">
-                <div className="space-y-1">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                    Primary Stream-Init Clip
-                  </div>
-                  <div className="font-semibold text-white">{config.primaryTitle}</div>
-                </div>
-
-                {config.playFollowUpAd && (
-                  <div className="pt-2 border-t border-slate-800 space-y-1">
-                    <div className="text-[10px] font-mono uppercase tracking-wider text-amber-400">
-                      Chained Follow-Up Ad Clip
-                    </div>
-                    <div className="font-semibold text-slate-200">{config.followUpTitle}</div>
-                  </div>
-                )}
-
-                <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400 font-mono tabular-nums">
-                  <span>Lockout: {config.skipDelaySeconds}s</span>
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    Cutoff: {config.maxClipSeconds > 0 ? `${config.maxClipSeconds}s` : 'Full Clip'}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span className="text-cyan-300">{config.ctaLabel || 'tearschannel.online'}</span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setPreviewOverlayOpen(true)}
-                  className="w-full py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5"
-                >
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>Preview Full-Screen Animated Overlay</span>
-                </button>
-              </div>
-            </div>
+            <AdSplashOverlayPreview
+              config={config}
+              onOpenFullScreen={() => setPreviewOverlayOpen(true)}
+            />
 
             {/* Super Bowl 2028 Cross-Link Banner */}
             <div className="p-5 rounded-xl bg-slate-950 border border-amber-500/40 space-y-3">

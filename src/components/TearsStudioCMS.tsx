@@ -25,6 +25,9 @@ import { ScheduleExportModal } from './ScheduleExportModal';
 import { AdPerformanceTracker } from './AdPerformanceTracker';
 import { AdSplashConfigPanel } from './AdSplashConfigPanel';
 import { SuperBowlAdAnalytics } from './SuperBowlAdAnalytics';
+import { StearSafeAiAdStudio } from './StearSafeAiAdStudio';
+import { RingAppStoreHub } from './RingAppStoreHub';
+import type { useRingNotifications } from '../hooks/useRingNotifications';
 import {
   ActiveBidToast,
   SuperBowlBidAlertCenter,
@@ -249,14 +252,16 @@ const OFFICIAL_BRAND_VIDEOS: StudioMediaAsset[] = [
 
 interface TearsStudioCMSProps {
   onSelectTab: (tab: string) => void;
-  initialSection?: 'dashboard' | 'ad-splash';
+  initialSection?: 'dashboard' | 'ad-splash' | 'stearsafe-ads' | 'ring-alerts';
   initialAdSplashTab?: 'splash' | 'superbowl-2028';
+  ring?: ReturnType<typeof useRingNotifications>;
 }
 
 export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({
   onSelectTab,
   initialSection,
   initialAdSplashTab,
+  ring,
 }) => {
   // Navigation & Drawer state (mimics OTT CMS Dashboard with T.E.A.R.S. Channel as Developer)
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -270,6 +275,8 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({
     | 'ad-tracker'
     | 'ad-splash'
     | 'ad-analytics'
+    | 'stearsafe-ads'
+    | 'ring-alerts'
     | 'public-domain'
     | 'library'
     | 'embed'
@@ -762,6 +769,28 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  setActiveMenuSection('stearsafe-ads');
+                  setShowMoreActions(false);
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-amber-300 hover:bg-slate-800 flex items-center gap-2 font-medium"
+              >
+                <Shield className="w-3.5 h-3.5 text-amber-400" />
+                <span>S.T.E.A.R.Safe 5-Ad Video Studio</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveMenuSection('ring-alerts');
+                  setShowMoreActions(false);
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-sky-300 hover:bg-slate-800 flex items-center gap-2 font-medium"
+              >
+                <Bell className="w-3.5 h-3.5 text-sky-400" />
+                <span>Ring Camera Alerts (Appstore)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
                   onSelectTab('developer');
                   setShowMoreActions(false);
                 }}
@@ -919,6 +948,37 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({
             >
               <BarChart3 className="w-5 h-5 text-emerald-300 shrink-0" />
               <span>Ad Analytics</span>
+            </button>
+
+            <button
+              onClick={() => { setActiveMenuSection('stearsafe-ads'); setIsDrawerOpen(false); }}
+              className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
+                activeMenuSection === 'stearsafe-ads'
+                  ? 'bg-[#1b5fa8] shadow-md text-amber-300 font-bold border border-amber-400/50'
+                  : 'hover:bg-[#165094] bg-amber-400/10 border border-amber-400/30 text-amber-200'
+              }`}
+            >
+              <Shield className="w-5 h-5 text-amber-300 shrink-0" />
+              <span>S.T.E.A.R.Safe 5-Ad Videos</span>
+            </button>
+
+            <button
+              onClick={() => { setActiveMenuSection('ring-alerts'); setIsDrawerOpen(false); }}
+              className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors text-left ${
+                activeMenuSection === 'ring-alerts'
+                  ? 'bg-[#1b5fa8] shadow-md text-sky-200 font-bold border border-sky-400/50'
+                  : 'hover:bg-[#165094] bg-sky-400/10 border border-sky-400/30 text-sky-100'
+              }`}
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <Bell className="w-5 h-5 text-sky-300 shrink-0" />
+                <span className="truncate">Ring Camera Alerts</span>
+              </div>
+              {ring && ring.unacknowledgedCount > 0 && (
+                <span className="font-mono text-xs font-bold tabular-nums text-amber-300 shrink-0">
+                  {ring.unacknowledgedCount}
+                </span>
+              )}
             </button>
 
             <button
@@ -1242,6 +1302,35 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({
               onOpenSuperBowlAuction={() => handleOpenSuperBowlAuctionFromAlert()}
               onNotify={notify}
             />
+          ) : activeMenuSection === 'stearsafe-ads' ? (
+            <StearSafeAiAdStudio
+              existingLibraryIds={new Set(mediaList.map((m) => m.id))}
+              onPublishToLibrary={(asset) => {
+                setMediaList((prev) => [asset, ...prev.filter((m) => m.id !== asset.id)]);
+              }}
+              onOpenAdSplash={() => {
+                setAdSplashTargetTab('splash');
+                setActiveMenuSection('ad-splash');
+              }}
+              onNotify={notify}
+            />
+          ) : activeMenuSection === 'ring-alerts' ? (
+            ring ? (
+              <RingAppStoreHub
+                alerts={ring.alerts}
+                cameras={ring.cameras}
+                rules={ring.rules}
+                status={ring.status}
+                wsConnected={ring.wsConnected}
+                onAcknowledge={ring.acknowledgeAlert}
+                onAcknowledgeAll={ring.acknowledgeAllAlerts}
+                onEscalate={ring.escalateAlert}
+                onUpdateRules={ring.updateRules}
+                onTriggerTestAlert={ring.triggerTestAlert}
+                onRefreshConfig={ring.refreshConfig}
+                onNotify={notify}
+              />
+            ) : null
           ) : activeMenuSection === 'public-domain' ? (
             <PublicDomainImporter
               existingLibraryIds={new Set(mediaList.map((m) => m.id))}
@@ -1937,7 +2026,7 @@ export const TearsStudioCMS: React.FC<TearsStudioCMSProps> = ({
                   }}
                   scheduleButtonLabel="Verified — Schedule in 24h Lineup"
                 />
-              ) : /\.(mp4|webm)(\?|$|#)/i.test(selectedAsset.sourceUrl) ? (
+              ) : /^blob:/i.test(selectedAsset.sourceUrl) || /\.(mp4|webm)(\?|$|#)/i.test(selectedAsset.sourceUrl) ? (
                 <div className="rounded-xl overflow-hidden border border-slate-800 bg-black">
                   <video
                     src={selectedAsset.sourceUrl}

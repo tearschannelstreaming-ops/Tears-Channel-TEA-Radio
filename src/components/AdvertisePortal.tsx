@@ -10,11 +10,17 @@ import {
   loadSuperBowlAuctionState,
 } from '../utils/adSplashConfig';
 
+import { DEFAULT_STEARSAFE_AD_SPOTS } from '../data/stearsafeCampaignSpots';
+
 interface AdvertisePortalProps {
   onOpenSuperBowlBidding?: () => void;
+  onOpenStearSafeAds?: () => void;
 }
 
-export const AdvertisePortal: React.FC<AdvertisePortalProps> = ({ onOpenSuperBowlBidding }) => {
+export const AdvertisePortal: React.FC<AdvertisePortalProps> = ({
+  onOpenSuperBowlBidding,
+  onOpenStearSafeAds,
+}) => {
   const [selectedPackage, setSelectedPackage] = useState<AdPackage>(AD_PACKAGES[1]);
   const [submitted, setSubmitted] = useState(false);
   const [auction, setAuction] = useState<SuperBowlAuctionState>(() => loadSuperBowlAuctionState());
@@ -205,6 +211,67 @@ export const AdvertisePortal: React.FC<AdvertisePortalProps> = ({ onOpenSuperBow
               Startup broadcast opener and linear station bumper airing across Roku TV, web PWA, and mobile apps at <span className="text-amber-300 font-mono">tearschannel.online</span>.
             </p>
           </div>
+        </div>
+      </div>
+
+      {/* S.T.E.A.R.Safe 5-Spot Commercial Series: 5 Ways to Secure Your Life & Assets */}
+      <div className="p-6 rounded-2xl bg-[#0c1322] border border-slate-800 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1 max-w-2xl">
+            <div className="text-xs font-mono text-amber-400">
+              S.T.E.A.R.Safe Broadcast Commercial Series · 5 HD Video Spots
+            </div>
+            <h3 className="text-lg sm:text-xl font-bold text-white tracking-tight">
+              Five Ways to Secure Your Life and Assets
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Play, customize scripts, download HD WebM video files, and deploy all five 15-second S.T.E.A.R.Safe commercials directly into T.E.A.R.S. Channel broadcast rotation and Ad Splash overlays.
+            </p>
+          </div>
+          {onOpenStearSafeAds && (
+            <button
+              type="button"
+              onClick={onOpenStearSafeAds}
+              className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Film className="w-4 h-4" />
+              <span>Open 5-Video Ad Studio</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          {DEFAULT_STEARSAFE_AD_SPOTS.map((spot) => (
+            <button
+              key={spot.id}
+              type="button"
+              onClick={() => onOpenStearSafeAds?.()}
+              className="text-left rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-400/60 overflow-hidden transition-colors group flex flex-col"
+            >
+              <div className="relative aspect-video w-full bg-slate-900 overflow-hidden">
+                <img
+                  src={spot.imageUrl}
+                  alt={spot.title}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between text-[10px] font-mono tabular-nums text-white">
+                  <span className="text-amber-300 font-bold">Spot {spot.spotNumber}</span>
+                  <span>0:15 HD</span>
+                </div>
+              </div>
+              <div className="p-3 space-y-1 flex-1">
+                <div className="text-xs font-bold text-white leading-snug group-hover:text-amber-300 transition-colors">
+                  {spot.title}
+                </div>
+                <div className="text-[11px] text-slate-400 leading-snug">
+                  {spot.pillar}
+                </div>
+              </div>
+            </button>
+          ))}
         </div>
       </div>
 
